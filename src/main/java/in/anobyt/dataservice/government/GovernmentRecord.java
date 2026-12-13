@@ -36,7 +36,7 @@ public abstract class GovernmentRecord extends BaseDocument {
 
     /** Publication date given by the source. Null when the source gives none: never the time of the import. */
     private Instant publishedAt;
-    /** Order of the lists: the publication date, or the best date known for records without one. */
+    /** Order of the lists: the publication date, or the best date known. Records without any date (null) come last. */
     @JsonIgnore
     private Instant sortDate;
 

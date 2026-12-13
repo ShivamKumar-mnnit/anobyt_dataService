@@ -325,6 +325,21 @@
    "key": "pollTries",
    "value": "",
    "type": "string"
+  },
+  {
+   "key": "importKey",
+   "value": "",
+   "type": "string"
+  },
+  {
+   "key": "governmentJobId",
+   "value": "",
+   "type": "string"
+  },
+  {
+   "key": "governmentResultId",
+   "value": "",
+   "type": "string"
   }
  ],
  "event": [
@@ -16533,6 +16548,906 @@
         "type": "text/javascript",
         "exec": [
          "pm.test(\"status 204\", () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "18 Government jobs and results",
+   "description": "Lists need no login; the official links do.",
+   "item": [
+    {
+     "id": "government-latest-updates-last-72-hours",
+     "name": "Latest updates (last 72 hours)",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/latest-updates",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "latest-updates"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "description": "Jobs and results together. `kind` is `jobs` or `results`."
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/government/latest-updates",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "government",
+          "latest-updates"
+         ]
+        },
+        "description": "Jobs and results together. `kind` is `jobs` or `results`."
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "[]"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-jobs",
+     "name": "Jobs",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/jobs?page=0&size=20",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "jobs"
+       ],
+       "query": [
+        {
+         "key": "page",
+         "value": "0"
+        },
+        {
+         "key": "size",
+         "value": "20"
+        }
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "description": "Filters: q, organization, examCategory, state, qualification, jobType, applicationStatus (OPEN, UPCOMING, CLOSED, UNKNOWN), publishedFrom, publishedTo."
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/government/jobs?page=0&size=20",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "government",
+          "jobs"
+         ],
+         "query": [
+          {
+           "key": "page",
+           "value": "0"
+          },
+          {
+           "key": "size",
+           "value": "20"
+          }
+         ]
+        },
+        "description": "Filters: q, organization, examCategory, state, qualification, jobType, applicationStatus (OPEN, UPCOMING, CLOSED, UNKNOWN), publishedFrom, publishedTo."
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"items\": [\n    {\n      \"id\": \"6b1ed56f547924f17460c9f0\",\n      \"kind\": \"jobs\",\n      \"title\": \"ENGAGEMENT OF SPECIALIST CADRE OFFICER ON FIXED TERM EMPLOYMENT BASIS (CRPD/SCO/2026-27/33)\",\n      \"organization\": \"State Bank of India (SBI)\",\n      \"examinationName\": \"ENGAGEMENT OF SPECIALIST CADRE OFFICER ON FIXED TERM EMPLOYMENT BASIS\",\n      \"examCategory\": \"Banking\",\n      \"jobType\": \"Contract\",\n      \"applicationStartDate\": \"2026-12-10\",\n      \"applicationLastDate\": \"2026-12-31\",\n      \"applicationStatus\": \"OPEN\",\n      \"officialNotificationUrl\": \"https://sbi.bank.in/documents/77530/57941334/ADV_CRPD_SCO_2026_27_33.pdf/4f1d2a03-0204-ed57-1ec6-ecc9730c0e6f?t=1796896090090\",\n      \"officialLinkAvailable\": true,\n      \"sourceName\": \"State Bank of India\",\n      \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n      \"publishedAt\": \"2026-12-10T09:48:10.090Z\",\n      \"updatedAt\": \"2026-12-13T17:27:11.699Z\",\n      \"status\": \"ACTIVE\"\n    },\n    {\n      \"id\": \"6b1ed56f547924f17460c9f1\",\n      \"kind\": \"jobs\",\n      \"title\": \"RECRUITMENT OF SPECIALIST CADRE OFFICER ON FIXED TERM EMPLOYMENT BASIS (CRPD/SCO/2026-27/35)\",\n      \"organization\": \"State Bank of India (SBI)\",\n      \"examinationName\": \"RECRUITMENT OF SPECIALIST CADRE OFFICER ON FIXED TERM EMPLOYMENT BASIS\",\n      \"examCategory\": \"Banking\",\n      \"jobType\": \"Contract\",\n      \"applicationStartDate\": \"2026-12-10\",\n      \"applicationLastDate\": \"2026-12-31\",\n      \"applicationStatus\": \"OPEN\",\n      \"officialNotificationUrl\": \"https://sbi.bank.in/documents/77530/57941334/FINAL++ADVT+SCO+35++%281%29.pdf/7d8f73bd-bdec-6ff8-e50d-9dfea328a33e?t=1796884969238\",\n      \"officialLinkAvailable\": true,\n      \"sourceName\": \"State Bank of India\",\n      \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n      \"publishedAt\": \"2026-12-10T06:42:49.238Z\",\n      \"updatedAt\": \"2026-12-13T17:27:11.717Z\",\n      \"status\": \"ACTIVE\"\n    },\n    {\n      \"id\": \"6b1ed56f547924f17460c9f2\",\n      \"kind\": \"jobs\",\n      \"title\": \"RECRUITMENT OF SPECIALIST CADRE OFFICER ON REGULAR BASIS (CRPD/SCO/2026-27/32)\",\n      \"organization\": \"State Bank of India (SBI)\",\n      \"examinationName\": \"RECRUITMENT OF SPECIALIST CADRE OFFICER ON REGULAR BASIS\",\n      \"examCategory\": \"Banking\",\n      \"applicationStartDate\": \"2026-11-30\",\n      \"applicationLastDate\": \"2026-12-20\",\n      \"applicationStatus\": \"OPEN\",\n      \"officialNotificationUrl\": \"https://sbi.bank.in/documents/77530/57941334/30112026_Detail_+ADV_CRPD_SCO_2026_27_32.pdf/d805baf5-13d7-3374-429c-f72596f259b1?t=1796019459598\",\n      \"officialLinkAvailable\": true,\n      \"sourceName\": \"State Bank of India\",\n      \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n      \"publishedAt\": \"2026-11-30T06:17:39.598Z\",\n      \"updatedAt\": \"2026-12-13T17:27:11.735Z\",\n      \"status\": \"ACTIVE\"\n    }\n  ],\n  \"page\": 0,\n  \"size\": 20,\n  \"totalItems\": 60,\n  \"totalPages\": 3\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));",
+         "if (pm.response.code === 200 && pm.response.json().items.length) pm.collectionVariables.set(\"governmentJobId\", pm.response.json().items[0].id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-results",
+     "name": "Results",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/results?page=0&size=20",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "results"
+       ],
+       "query": [
+        {
+         "key": "page",
+         "value": "0"
+        },
+        {
+         "key": "size",
+         "value": "20"
+        }
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "description": "Filters: q, organization, examCategory, state, publishedFrom, publishedTo."
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/government/results?page=0&size=20",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "government",
+          "results"
+         ],
+         "query": [
+          {
+           "key": "page",
+           "value": "0"
+          },
+          {
+           "key": "size",
+           "value": "20"
+          }
+         ]
+        },
+        "description": "Filters: q, organization, examCategory, state, publishedFrom, publishedTo."
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"items\": [\n    {\n      \"id\": \"6b1ed573547924f17460ca59\",\n      \"kind\": \"results\",\n      \"title\": \"RECRUITMENT OF JUNIOR ASSOCIATES: MARKS SECURED BY THE CANDIDATES- JUNIOR ASSOCIATES (2024-25) - WAITLIST-III\",\n      \"organization\": \"State Bank of India (SBI)\",\n      \"examinationName\": \"RECRUITMENT OF JUNIOR ASSOCIATES\",\n      \"examCategory\": \"Banking\",\n      \"officialLinkAvailable\": true,\n      \"sourceName\": \"State Bank of India\",\n      \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n      \"updatedAt\": \"2026-12-13T17:27:15.251Z\",\n      \"status\": \"ACTIVE\"\n    },\n    {\n      \"id\": \"6b1ed572547924f17460ca57\",\n      \"kind\": \"results\",\n      \"title\": \"RECRUITMENT OF JUNIOR ASSOCIATES: MARKS SECURED BY THE CANDIDATES- JUNIOR ASSOCIATES (2024-25) - WAITLIST-II\",\n      \"organization\": \"State Bank of India (SBI)\",\n      \"examinationName\": \"RECRUITMENT OF JUNIOR ASSOCIATES\",\n      \"examCategory\": \"Banking\",\n      \"officialLinkAvailable\": true,\n      \"sourceName\": \"State Bank of India\",\n      \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n      \"updatedAt\": \"2026-12-13T17:27:14.648Z\",\n      \"status\": \"ACTIVE\"\n    },\n    {\n      \"id\": \"6b1ed572547924f17460ca56\",\n      \"kind\": \"results\",\n      \"title\": \"RECRUITMENT OF JUNIOR ASSOCIATES: MARKS SECURED BY THE CANDIDATES- JUNIOR ASSOCIATES (2024-25) WAITLIST-I\",\n      \"organization\": \"State Bank of India (SBI)\",\n      \"examinationName\": \"RECRUITMENT OF JUNIOR ASSOCIATES\",\n      \"examCategory\": \"Banking\",\n      \"officialLinkAvailable\": true,\n      \"sourceName\": \"State Bank of India\",\n      \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n      \"updatedAt\": \"2026-12-13T17:27:14.634Z\",\n      \"status\": \"ACTIVE\"\n    }\n  ],\n  \"page\": 0,\n  \"size\": 20,\n  \"totalItems\": 109,\n  \"totalPages\": 6\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));",
+         "if (pm.response.code === 200 && pm.response.json().items.length) pm.collectionVariables.set(\"governmentResultId\", pm.response.json().items[0].id);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-latest-jobs",
+     "name": "Latest jobs",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/jobs/latest",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "jobs",
+        "latest"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/government/jobs/latest",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "government",
+          "jobs",
+          "latest"
+         ]
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "[]"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-latest-results",
+     "name": "Latest results",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/results/latest",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "results",
+        "latest"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/government/results/latest",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "government",
+          "results",
+          "latest"
+         ]
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "[]"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-job",
+     "name": "Job",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/jobs/{{governmentJobId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "jobs",
+        "{{governmentJobId}}"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/government/jobs/{{governmentJobId}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "government",
+          "jobs",
+          "{{governmentJobId}}"
+         ]
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"id\": \"6b1ed56f547924f17460c9f0\",\n  \"kind\": \"jobs\",\n  \"title\": \"ENGAGEMENT OF SPECIALIST CADRE OFFICER ON FIXED TERM EMPLOYMENT BASIS (CRPD/SCO/2026-27/33)\",\n  \"organization\": \"State Bank of India (SBI)\",\n  \"examinationName\": \"ENGAGEMENT OF SPECIALIST CADRE OFFICER ON FIXED TERM EMPLOYMENT BASIS\",\n  \"examCategory\": \"Banking\",\n  \"jobType\": \"Contract\",\n  \"applicationStartDate\": \"2026-12-10\",\n  \"applicationLastDate\": \"2026-12-31\",\n  \"applicationStatus\": \"OPEN\",\n  \"officialNotificationUrl\": \"https://sbi.bank.in/documents/77530/57941334/ADV_CRPD_SCO_2026_27_33.pdf/4f1d2a03-0204-ed57-1ec6-ecc9730c0e6f?t=1796896090090\",\n  \"officialLinkAvailable\": true,\n  \"sourceName\": \"State Bank of India\",\n  \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n  \"publishedAt\": \"2026-12-10T09:48:10.090Z\",\n  \"updatedAt\": \"2026-12-13T17:27:11.699Z\",\n  \"status\": \"ACTIVE\"\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-result",
+     "name": "Result",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/results/{{governmentResultId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "results",
+        "{{governmentResultId}}"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "GET",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/government/results/{{governmentResultId}}",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "government",
+          "results",
+          "{{governmentResultId}}"
+         ]
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"id\": \"6b1ed573547924f17460ca59\",\n  \"kind\": \"results\",\n  \"title\": \"RECRUITMENT OF JUNIOR ASSOCIATES: MARKS SECURED BY THE CANDIDATES- JUNIOR ASSOCIATES (2024-25) - WAITLIST-III\",\n  \"organization\": \"State Bank of India (SBI)\",\n  \"examinationName\": \"RECRUITMENT OF JUNIOR ASSOCIATES\",\n  \"examCategory\": \"Banking\",\n  \"officialLinkAvailable\": true,\n  \"sourceName\": \"State Bank of India\",\n  \"sourceUrl\": \"https://sbi.bank.in/web/careers/current-openings\",\n  \"updatedAt\": \"2026-12-13T17:27:15.251Z\",\n  \"status\": \"ACTIVE\"\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-official-application-link",
+     "name": "Official application link",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/jobs/{{governmentJobId}}/apply",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "jobs",
+        "{{governmentJobId}}",
+        "apply"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Answers `{\"url\": \"...\"}`: open it in a new tab. 401 = show the login. 404 LINK_NOT_AVAILABLE = the source gives no link."
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-official-result-link",
+     "name": "Official result link",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/results/{{governmentResultId}}/official-link",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "results",
+        "{{governmentResultId}}",
+        "official-link"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Like the application link."
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-run-the-import-now-import-key",
+     "name": "Run the import now (import key)",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "X-Import-Key",
+        "value": "{{importKey}}"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/government/import",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "government",
+        "import"
+       ]
+      },
+      "auth": {
+       "type": "noauth"
+      },
+      "description": "Needs the private `importKey`. Never put it into the frontend. Runs by itself every night at 12:00 AM Indian time."
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-run-the-import-now-super-admin",
+     "name": "Run the import now (super admin)",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/government/import",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "government",
+        "import"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{superAdminToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-import-history",
+     "name": "Import history",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/government/imports",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "government",
+        "imports"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-sources",
+     "name": "Sources",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/government/sources",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "government",
+        "sources"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-switch-a-source-on-or-off-super-admin",
+     "name": "Switch a source on or off (super admin)",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/government/sources/isro",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "government",
+        "sources",
+        "isro"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{superAdminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"enabled\": true\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "government-add-a-job-by-hand",
+     "name": "Add a job by hand",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/government/jobs",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "government",
+        "jobs"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Results: same with `/results`. Imports never change records that an administrator created or changed. `status: ARCHIVED` hides a record.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"title\": \"Example recruitment 2026\",\n  \"organization\": \"Example department\",\n  \"numberOfVacancies\": 10,\n  \"applicationLastDate\": \"2027-01-31\",\n  \"applicationUrl\": \"https://upsc.gov.in/\",\n  \"status\": \"ACTIVE\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", () => pm.expect(pm.response.code).to.eql(201));"
         ]
        }
       }

@@ -89,7 +89,7 @@ public class SbiAdapter implements GovernmentSourceAdapter {
                 result.setExaminationStage(Texts.stage(text));
                 result.setOfficialResultUrl(url);
                 result.setPublishedAt(uploaded(url));
-                result.setSortDate(job.getSortDate());
+                result.setSortDate(job.getPublishedAt() == null ? job.getSortDate() : job.getPublishedAt());
                 results.add(result);
             }
         }

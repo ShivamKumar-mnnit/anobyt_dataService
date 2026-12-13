@@ -80,6 +80,19 @@ class GovernmentTest extends ApiTest {
     }
 
     @Test
+    void recordsWithoutAnyDateComeLast() {
+        runImport();
+        mongo.updateFirst(Query.query(Criteria.where("sourceId").is("sbi")),
+                new Update().unset("publishedAt"), GovernmentResult.class);
+        SourceAdaptersTest.stubSbiWithoutDates(client);
+
+        runImport();
+
+        JsonNode items = get(null, "/api/v1/government/results").expect(200).body().path("items");
+        assertThat(items.get(items.size() - 1).path("organization").asText()).startsWith("State Bank");
+    }
+
+    @Test
     void repeatedImportsUpdateInsteadOfDuplicating() {
         runImport();
         assertThat(runImport().body().path("added").asInt()).isZero();

@@ -151,14 +151,12 @@ public class GovernmentImportService {
         }
         if (incoming.getPublishedAt() != null) {
             incoming.setSortDate(incoming.getPublishedAt());
-        } else if (incoming.getSortDate() == null) {
-            incoming.setSortDate(now);
         }
 
         T existing = mongo.findOne(Query.query(Criteria.where("sourceId").is(incoming.getSourceId())
                 .and("sourceKey").is(incoming.getSourceKey())), type);
         if (existing == null) {
-            if (incoming.getSortDate().isBefore(now.minus(MAX_AGE))) {
+            if (incoming.getSortDate() != null && incoming.getSortDate().isBefore(now.minus(MAX_AGE))) {
                 return Saved.UNCHANGED;
             }
             incoming.setLastSeenAt(now);
@@ -169,8 +167,11 @@ public class GovernmentImportService {
         Map<String, Change> changes = existing.isManagedByAdmin() ? Map.of() : apply(existing, incoming, typeFields);
         if (changes.isEmpty()) {
             // Leaves updatedAt alone: the content did not change.
-            mongo.updateFirst(Query.query(Criteria.where("_id").is(existing.getId())),
-                    new Update().set("lastSeenAt", now), type.getAnnotation(
+            Update seen = new Update().set("lastSeenAt", now);
+            if (existing.getPublishedAt() == null && !existing.isManagedByAdmin()) {
+                seen.set("sortDate", incoming.getSortDate());
+            }
+            mongo.updateFirst(Query.query(Criteria.where("_id").is(existing.getId())), seen, type.getAnnotation(
                             org.springframework.data.mongodb.core.mapping.Document.class).value());
             return Saved.UNCHANGED;
         }
@@ -200,6 +201,8 @@ public class GovernmentImportService {
             existing.setPublishedAt(incoming.getPublishedAt());
             existing.setSortDate(incoming.getPublishedAt());
             changes.put("publishedAt", new Change(null, incoming.getPublishedAt()));
+        } else if (existing.getPublishedAt() == null) {
+            existing.setSortDate(incoming.getSortDate());
         }
         return changes;
     }

@@ -14,6 +14,7 @@ import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -40,6 +41,11 @@ public class SourceAdaptersTest {
             return page(url.contains("sbi.") ? "sbi.html" : url.contains("ibps.") ? "ibps.html"
                     : url.contains("bpsc.") ? "bpsc.html" : url.contains("isro.") ? "isro.html" : "sarkariresult.json");
         });
+    }
+
+    public static void stubSbiWithoutDates(SourceClient client) {
+        when(client.get(contains("sbi."))).thenAnswer(call ->
+                page("sbi.html").replaceAll("\\?t=\\d+", "").replaceAll("\\d{1,2}[.-]12[.-]2026", ""));
     }
 
     private static String page(String name) throws IOException {
