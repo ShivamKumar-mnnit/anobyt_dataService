@@ -8115,6 +8115,699 @@
        }
       }
      ]
+    },
+    {
+     "id": "problems-bookmarked-problems",
+     "name": "Bookmarked problems",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems?bookmarked=true",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems"
+       ],
+       "query": [
+        {
+         "key": "bookmarked",
+         "value": "true"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-problems-of-one-batch",
+     "name": "Problems of one batch",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems?batchId={{batchId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems"
+       ],
+       "query": [
+        {
+         "key": "batchId",
+         "value": "{{batchId}}"
+        }
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Empty for users who are not in the batch."
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-bookmark",
+     "name": "Bookmark",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/bookmark",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems",
+        "{{problemId}}",
+        "bookmark"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/bookmark",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "problems",
+          "{{problemId}}",
+          "bookmark"
+         ]
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"problemId\": \"6a2e0f1c9b1d4e0012345678\",\n  \"solved\": false,\n  \"done\": true,\n  \"bookmarked\": true,\n  \"note\": \"Use a hash map\"\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-remove-bookmark",
+     "name": "Remove bookmark",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/bookmark",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems",
+        "{{problemId}}",
+        "bookmark"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/bookmark",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "problems",
+          "{{problemId}}",
+          "bookmark"
+         ]
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"problemId\": \"6a2e0f1c9b1d4e0012345678\",\n  \"solved\": false,\n  \"done\": true,\n  \"bookmarked\": false,\n  \"note\": \"Use a hash map\"\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-save-note",
+     "name": "Save note",
+     "request": {
+      "method": "PUT",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/note",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems",
+        "{{problemId}}",
+        "note"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Private. At most 5000 characters. Creates or replaces.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"note\": \"Use a hash map\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "PUT",
+        "header": [
+         {
+          "key": "Content-Type",
+          "value": "application/json"
+         }
+        ],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/note",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "problems",
+          "{{problemId}}",
+          "note"
+         ]
+        },
+        "description": "Private. At most 5000 characters. Creates or replaces.",
+        "body": {
+         "mode": "raw",
+         "raw": "{\n  \"note\": \"Use a hash map\"\n}",
+         "options": {
+          "raw": {
+           "language": "json"
+          }
+         }
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"problemId\": \"6a2e0f1c9b1d4e0012345678\",\n  \"solved\": false,\n  \"done\": true,\n  \"bookmarked\": true,\n  \"note\": \"Use a hash map\"\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-delete-note",
+     "name": "Delete note",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/note",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems",
+        "{{problemId}}",
+        "note"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/note",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "problems",
+          "{{problemId}}",
+          "note"
+         ]
+        }
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"problemId\": \"6a2e0f1c9b1d4e0012345678\",\n  \"solved\": false,\n  \"done\": true,\n  \"bookmarked\": true\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-tick-as-done",
+     "name": "Tick as done",
+     "request": {
+      "method": "PUT",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/done",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems",
+        "{{problemId}}",
+        "done"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "For example after solving it on LeetCode."
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "PUT",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/done",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "problems",
+          "{{problemId}}",
+          "done"
+         ]
+        },
+        "description": "For example after solving it on LeetCode."
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"problemId\": \"6a2e0f1c9b1d4e0012345678\",\n  \"solved\": false,\n  \"done\": true,\n  \"bookmarked\": true,\n  \"note\": \"Use a hash map\"\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-remove-done-tick",
+     "name": "Remove done tick",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/done",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "problems",
+        "{{problemId}}",
+        "done"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Problems accepted by the judge stay done."
+     },
+     "response": [
+      {
+       "name": "200 OK",
+       "originalRequest": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+         "raw": "{{baseUrl}}/api/v1/problems/{{problemId}}/done",
+         "host": [
+          "{{baseUrl}}"
+         ],
+         "path": [
+          "api",
+          "v1",
+          "problems",
+          "{{problemId}}",
+          "done"
+         ]
+        },
+        "description": "Problems accepted by the judge stay done."
+       },
+       "status": "OK",
+       "code": 200,
+       "_postman_previewlanguage": "json",
+       "header": [
+        {
+         "key": "Content-Type",
+         "value": "application/json"
+        }
+       ],
+       "cookie": [],
+       "body": "{\n  \"problemId\": \"6a2e0f1c9b1d4e0012345678\",\n  \"solved\": false,\n  \"done\": false,\n  \"bookmarked\": true,\n  \"note\": \"Use a hash map\"\n}"
+      }
+     ],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-super-admin-add-a-problem-for-everybody",
+     "name": "Super admin: add a problem for everybody",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/problems",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "problems"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{superAdminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "`leetcodeUrl` and `editorial` are optional. Not sent = do not show the icon. An ADMIN gets 400 BATCH_REQUIRED without `batchId`.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"title\": \"Echo a number\",\n  \"statement\": \"Read one integer and print it.\",\n  \"difficulty\": \"EASY\",\n  \"topics\": [\n    \"basics\"\n  ],\n  \"examples\": [\n    {\n      \"input\": \"2\",\n      \"output\": \"2\"\n    }\n  ],\n  \"testCases\": [\n    {\n      \"input\": \"2\",\n      \"expectedOutput\": \"2\"\n    },\n    {\n      \"input\": \"10\",\n      \"expectedOutput\": \"10\"\n    }\n  ],\n  \"leetcodeUrl\": \"https://leetcode.com/problems/two-sum/\",\n  \"editorial\": \"Read the line and print it unchanged.\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", () => pm.expect(pm.response.code).to.eql(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-add-a-problem-for-a-batch",
+     "name": "Admin: add a problem for a batch",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/problems",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "problems"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Only members of the batch see it. `leetcodeUrl` and `editorial` are optional. Not sent = do not show the icon.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"title\": \"Echo a number\",\n  \"statement\": \"Read one integer and print it.\",\n  \"difficulty\": \"EASY\",\n  \"topics\": [\n    \"basics\"\n  ],\n  \"examples\": [\n    {\n      \"input\": \"2\",\n      \"output\": \"2\"\n    }\n  ],\n  \"testCases\": [\n    {\n      \"input\": \"2\",\n      \"expectedOutput\": \"2\"\n    },\n    {\n      \"input\": \"10\",\n      \"expectedOutput\": \"10\"\n    }\n  ],\n  \"leetcodeUrl\": \"https://leetcode.com/problems/two-sum/\",\n  \"editorial\": \"Read the line and print it unchanged.\",\n  \"batchId\": \"{{batchId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", () => pm.expect(pm.response.code).to.eql(201));"
+        ]
+       }
+      }
+     ]
     }
    ]
   },
@@ -13470,6 +14163,110 @@
         "type": "text/javascript",
         "exec": [
          "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-add-a-student-to-the-batch",
+     "name": "Admin: add a student to the batch",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/batches/{{batchId}}/members",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "batches",
+        "{{batchId}}",
+        "members"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "`userId` from GET /admin/students. Works for OPEN and CLOSED batches. CLOSED = students cannot join by themselves.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"userId\": \"{{studentUserId}}\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 201\", () => pm.expect(pm.response.code).to.eql(201));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-remove-a-student-from-the-batch",
+     "name": "Admin: remove a student from the batch",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/batches/{{batchId}}/members/{{studentUserId}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "batches",
+        "{{batchId}}",
+        "members",
+        "{{studentUserId}}"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", () => pm.expect(pm.response.code).to.eql(204));"
         ]
        }
       }

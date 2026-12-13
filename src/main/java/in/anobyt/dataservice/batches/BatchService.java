@@ -5,6 +5,7 @@ import in.anobyt.dataservice.activity.ActivityType;
 import in.anobyt.dataservice.common.PageResponse;
 import in.anobyt.dataservice.exception.ApiException;
 import in.anobyt.dataservice.mentors.MentorService;
+import in.anobyt.dataservice.student.StudentProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Sort;
@@ -40,9 +41,12 @@ public class BatchService {
     }
 
     public List<BatchView> mine(String userId) {
-        List<String> ids = mongo.find(Query.query(Criteria.where("userId").is(userId)), BatchMember.class).stream().map(BatchMember::getBatchId).toList();
-        return mongo.find(Query.query(Criteria.where("id").in(ids)).with(Sort.by(Sort.Direction.DESC, "startDate")), Batch.class)
+        return mongo.find(Query.query(Criteria.where("id").in(idsOf(userId))).with(Sort.by(Sort.Direction.DESC, "startDate")), Batch.class)
                 .stream().map(b -> view(b, true)).toList();
+    }
+
+    public List<String> idsOf(String userId) {
+        return mongo.findDistinct(Query.query(Criteria.where("userId").is(userId)), "batchId", BatchMember.class, String.class);
     }
 
     public BatchView get(String userId, String id) {
@@ -50,11 +54,24 @@ public class BatchService {
     }
 
     public BatchView join(String userId, String name, String email, String id) {
+        return addMember(userId, name, email, id, List.of(Batch.Status.OPEN));
+    }
+
+    /** By an administrator; also works while the batch is closed for students who want to join by themselves. */
+    public BatchView addStudent(String userId, String id) {
+        StudentProfile student = mongo.findOne(Query.query(Criteria.where("userId").is(userId)), StudentProfile.class);
+        if (student == null) {
+            throw ApiException.notFound("STUDENT_NOT_FOUND", "Student not found");
+        }
+        return addMember(userId, student.getName(), student.getEmail(), id, List.of(Batch.Status.OPEN, Batch.Status.CLOSED));
+    }
+
+    private BatchView addMember(String userId, String name, String email, String id, List<Batch.Status> allowed) {
         Batch batch = require(id);
         if (isMember(userId, id)) {
-            throw ApiException.conflict("ALREADY_MEMBER", "You are already in this batch");
+            throw ApiException.conflict("ALREADY_MEMBER", "Already in this batch");
         }
-        Batch joined = mongo.findAndModify(Query.query(Criteria.where("id").is(id).and("status").is(Batch.Status.OPEN)
+        Batch joined = mongo.findAndModify(Query.query(Criteria.where("id").is(id).and("status").in(allowed)
                         .and("memberCount").lt(batch.getCapacity())), new Update().inc("memberCount", 1),
                 FindAndModifyOptions.options().returnNew(true), Batch.class);
         if (joined == null) {
@@ -69,7 +86,7 @@ public class BatchService {
             mongo.insert(member);
         } catch (DuplicateKeyException joinedInParallel) {
             changeCount(id);
-            throw ApiException.conflict("ALREADY_MEMBER", "You are already in this batch");
+            throw ApiException.conflict("ALREADY_MEMBER", "Already in this batch");
         }
         activities.record(userId, ActivityType.BATCH_JOINED, "Joined batch " + batch.getName(), id);
         return view(joined, true);
@@ -77,7 +94,7 @@ public class BatchService {
 
     public void leave(String userId, String id) {
         if (mongo.findAndRemove(Query.query(Criteria.where("batchId").is(id).and("userId").is(userId)), BatchMember.class) == null) {
-            throw ApiException.notFound("NOT_A_MEMBER", "You are not in this batch");
+            throw ApiException.notFound("NOT_A_MEMBER", "Not in this batch");
         }
         changeCount(id);
     }
@@ -101,7 +118,7 @@ public class BatchService {
         mongo.updateFirst(Query.query(Criteria.where("id").is(id).and("memberCount").gt(0)), new Update().inc("memberCount", -1), Batch.class);
     }
 
-    private boolean isMember(String userId, String batchId) {
+    public boolean isMember(String userId, String batchId) {
         return mongo.exists(Query.query(Criteria.where("batchId").is(batchId).and("userId").is(userId)), BatchMember.class);
     }
 

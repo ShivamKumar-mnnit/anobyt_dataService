@@ -191,6 +191,98 @@ class ServicesTest extends ApiTest {
     }
 
     @Test
+    void problemHasLeetcodeLinkEditorialAndMarksPerUser() {
+        User author = student();
+        User reader = student();
+        Map<String, Object> problem = body("title", "Two Sum", "statement", "Find two numbers", "difficulty", "EASY",
+                "leetcodeUrl", "https://leetcode.com/problems/two-sum/", "editorial", "Use a hash map",
+                "testCases", List.of(body("input", "1", "expectedOutput", "1")));
+        Map<String, Object> untested = new java.util.HashMap<>(problem);
+        untested.remove("testCases");
+        post(author, "/api/v1/problems", untested).error(400, "VALIDATION_FAILED");
+        for (String bad : List.of("http://leetcode.com/problems/x/", "https://leetcode.com.evil.com/problems/x/", "javascript:alert(1)")) {
+            Map<String, Object> wrong = new java.util.HashMap<>(problem);
+            wrong.put("leetcodeUrl", bad);
+            post(author, "/api/v1/problems", wrong).error(400, "VALIDATION_FAILED");
+        }
+        String id = post(author, "/api/v1/problems", problem).expect(201).text("/id");
+        String path = "/api/v1/problems/" + id;
+        put(reader, path + "/bookmark", null).error(404, "PROBLEM_NOT_FOUND");
+        put(admin, "/api/v1/admin/problems/" + id + "/status", body("status", "PUBLISHED")).expect(200);
+
+        var view = get(reader, path).expect(200).body();
+        assertThat(view.path("leetcodeUrl").asText()).isEqualTo("https://leetcode.com/problems/two-sum/");
+        assertThat(view.path("editorial").asText()).isEqualTo("Use a hash map");
+
+        assertThat(inParallel(6, () -> put(reader, path + "/bookmark", null))).containsOnly(200);
+        put(reader, path + "/note", body("note", " ")).error(400, "VALIDATION_FAILED");
+        put(reader, path + "/note", body("note", "Remember the map")).expect(200);
+        put(reader, path + "/done", null).expect(200);
+
+        var item = get(reader, "/api/v1/problems?bookmarked=true").expect(200).body().path("items");
+        assertThat(item).hasSize(1);
+        assertThat(item.at("/0/note").asText()).isEqualTo("Remember the map");
+        assertThat(item.at("/0/hasEditorial").asBoolean()).isTrue();
+        assertThat(item.at("/0/done").asBoolean()).isTrue();
+        assertThat(item.at("/0/solved").asBoolean()).isFalse();
+        assertThat(get(author, path).body().toString()).doesNotContain("Remember the map");
+        assertThat(get(author, "/api/v1/problems?bookmarked=true").body().path("items")).isEmpty();
+
+        delete(reader, path + "/note").expect(200);
+        delete(reader, path + "/done").expect(200);
+        var cleared = delete(reader, path + "/bookmark").expect(200).body();
+        assertThat(cleared.has("note")).isFalse();
+        assertThat(cleared.path("done").asBoolean() || cleared.path("bookmarked").asBoolean()).isFalse();
+        put(null, path + "/bookmark", null).expect(401);
+    }
+
+    @Test
+    void batchProblemsAreForMembersOnly() {
+        String batch = post(admin, "/api/v1/admin/batches", body("name", "Closed group", "categoryCode", "JEE",
+                "startDate", LocalDate.now(), "capacity", 5, "status", "CLOSED")).expect(201).text("/id");
+        User member = student();
+        User outsider = student();
+        String members = "/api/v1/admin/batches/" + batch + "/members";
+        post(admin, members, body("userId", member.id())).error(404, "STUDENT_NOT_FOUND");
+        get(member, "/api/v1/students/me").expect(200);
+        post(outsider, members, body("userId", outsider.id())).error(403, "FORBIDDEN");
+        post(outsider, "/api/v1/batches/" + batch + "/join", null).error(409, "BATCH_NOT_OPEN");
+        assertThat(post(admin, members, body("userId", member.id())).expect(201).body()).hasSize(1);
+
+        Map<String, Object> problem = body("title", "Sum", "statement", "Add", "difficulty", "EASY",
+                "testCases", List.of(body("input", "1", "expectedOutput", "1")));
+        String adminPath = "/api/v1/admin/problems";
+        post(admin, adminPath, problem).error(400, "BATCH_REQUIRED");
+        String everybody = post(superAdmin, adminPath, problem).expect(201).text("/id");
+        problem.put("batchId", "missing");
+        post(admin, adminPath, problem).error(400, "UNKNOWN_BATCH");
+        problem.put("batchId", batch);
+        String id = post(admin, adminPath, problem).expect(201).text("/id");
+
+        String path = "/api/v1/problems/" + id;
+        get(null, "/api/v1/problems/" + everybody).expect(401);
+        get(null, path).expect(401);
+        get(outsider, "/api/v1/problems/" + everybody).expect(200);
+        get(outsider, path).error(404, "PROBLEM_NOT_FOUND");
+        post(outsider, path + "/submit", body("language", "python", "code", "x")).error(404, "PROBLEM_NOT_FOUND");
+        put(outsider, path + "/bookmark", null).error(404, "PROBLEM_NOT_FOUND");
+        assertThat(texts(get(outsider, "/api/v1/problems?size=100").body().path("items"), "id")).contains(everybody).doesNotContain(id);
+        assertThat(get(outsider, "/api/v1/problems?batchId=" + batch).expect(200).body().path("items")).isEmpty();
+        assertThat(texts(get(member, "/api/v1/problems?size=100").body().path("items"), "id")).contains(everybody, id);
+        assertThat(texts(get(member, "/api/v1/problems?batchId=" + batch).body().path("items"), "id")).containsExactly(id);
+        assertThat(solve(member, id, "print(input())")).isEqualTo("ACCEPTED");
+
+        // only a super administrator opens a batch problem to everybody; students cannot choose a batch
+        problem.put("batchId", null);
+        put(admin, adminPath + "/" + id, problem).error(403, "SUPER_ADMIN_REQUIRED");
+        problem.put("batchId", batch);
+        assertThat(post(outsider, "/api/v1/problems", problem).expect(201).body().has("batchId")).isFalse();
+
+        delete(admin, members + "/" + member.id()).expect(204);
+        get(member, path).error(404, "PROBLEM_NOT_FOUND");
+    }
+
+    @Test
     void studentProblemIsReviewedAndSolved() {
         User author = student();
         Map<String, Object> problem = body("title", "Echo", "statement", "Print the input", "difficulty", "EASY", "status", "PUBLISHED",

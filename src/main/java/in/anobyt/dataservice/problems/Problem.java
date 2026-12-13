@@ -6,10 +6,12 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.util.List;
@@ -52,6 +54,18 @@ public class Problem extends BaseDocument {
     @Size(max = 5)
     private Map<String, @Size(max = 10000) String> starterCode = Map.of();
 
+    /** The same problem on LeetCode, if the author knows it. */
+    @Size(max = 300)
+    @Pattern(regexp = "https://(www\\.)?leetcode\\.com/problems/[A-Za-z0-9-]+(/.*)?",
+            message = "must be a link like https://leetcode.com/problems/two-sum/")
+    private String leetcodeUrl;
+    /** Explanation of the solution. Text only. */
+    @Size(max = 20000)
+    private String editorial;
+    /** Only members of this batch see the problem. Empty: every signed-in user. Set by administrators only. */
+    @Indexed
+    private String batchId;
+
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private Status status;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
@@ -60,6 +74,19 @@ public class Problem extends BaseDocument {
     private String authorName;
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String reviewNote;
+
+    /** Forms send an empty text when the field is left blank. */
+    public void setLeetcodeUrl(String leetcodeUrl) {
+        this.leetcodeUrl = leetcodeUrl == null || leetcodeUrl.isBlank() ? null : leetcodeUrl.strip();
+    }
+
+    public void setBatchId(String batchId) {
+        this.batchId = batchId == null || batchId.isBlank() ? null : batchId;
+    }
+
+    public void setEditorial(String editorial) {
+        this.editorial = editorial == null || editorial.isBlank() ? null : editorial;
+    }
 
     public record Example(@Size(max = 4000) String input, @NotNull @Size(max = 4000) String output, @Size(max = 2000) String explanation) {
     }

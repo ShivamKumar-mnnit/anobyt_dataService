@@ -3,6 +3,7 @@ package in.anobyt.dataservice.problems;
 import io.swagger.v3.oas.annotations.media.Schema;
 import in.anobyt.dataservice.activity.ActivityService;
 import in.anobyt.dataservice.activity.ActivityType;
+import in.anobyt.dataservice.batches.BatchService;
 import in.anobyt.dataservice.common.PageResponse;
 import in.anobyt.dataservice.exception.ApiException;
 import in.anobyt.dataservice.problems.ProblemSubmission.Status;
@@ -12,17 +13,22 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -31,16 +37,26 @@ public class ProblemService {
     private static final int MAX_PENDING_PROBLEMS = 20;
 
     private final MongoTemplate mongo;
+    private final BatchService batches;
     private final CompilerClient compiler;
     private final ActivityService activities;
 
-    public record ProblemSummary(String id, String title, Problem.Difficulty difficulty, List<String> topics, boolean solved) {
+    public record ProblemSummary(String id, String title, Problem.Difficulty difficulty, List<String> topics, String leetcodeUrl,
+                                 boolean hasEditorial, String batchId, boolean solved, boolean done, boolean bookmarked, String note) {
+    }
+
+    /** {@code solved}: accepted by the judge. {@code done}: solved, or ticked by the user (for example after LeetCode). */
+    public record MarkView(String problemId, boolean solved, boolean done, boolean bookmarked, String note) {
+    }
+
+    public record NoteRequest(@NotBlank @Size(max = 5000) String note) {
     }
 
     /** Hidden test cases are never part of it. */
     public record ProblemView(String id, String title, String statement, Problem.Difficulty difficulty, List<String> topics,
                               String inputFormat, String outputFormat, String constraints, List<Problem.Example> examples,
-                              Map<String, String> starterCode, String authorName, Problem.Status status, boolean solved) {
+                              Map<String, String> starterCode, String leetcodeUrl, String editorial, String batchId,
+                              String authorName, Problem.Status status, boolean solved, boolean done, boolean bookmarked, String note) {
     }
 
     @Schema(name = "SolutionRequest")
@@ -52,8 +68,17 @@ public class ProblemService {
     public record ProblemStats(long solved, long attempted, long submissions, Map<Problem.Difficulty, Long> solvedByDifficulty) {
     }
 
-    public PageResponse<ProblemSummary> list(String userId, Problem.Difficulty difficulty, String topic, String q, int page, int size) {
-        Criteria criteria = Criteria.where("status").is(Problem.Status.PUBLISHED);
+    /** Problems for everybody and those of the user's batches; with {@code batchId} only those of that batch. */
+    public PageResponse<ProblemSummary> list(String userId, Problem.Difficulty difficulty, String topic, String q, Boolean bookmarked, String batchId,
+                                             int page, int size) {
+        Map<String, ProblemMark> marks = marks(userId);
+        List<String> audience = new ArrayList<>(batches.idsOf(userId));
+        if (batchId != null) {
+            audience.retainAll(List.of(batchId));
+        } else {
+            audience.add(null);
+        }
+        Criteria criteria = Criteria.where("status").is(Problem.Status.PUBLISHED).and("batchId").in(audience);
         if (difficulty != null) {
             criteria.and("difficulty").is(difficulty);
         }
@@ -63,16 +88,71 @@ public class ProblemService {
         if (q != null && !q.isBlank()) {
             criteria.and("title").regex(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(q.strip()), java.util.regex.Pattern.CASE_INSENSITIVE));
         }
+        if (bookmarked != null) {
+            List<String> ids = marks.values().stream().filter(ProblemMark::isBookmarked).map(ProblemMark::getProblemId).toList();
+            if (bookmarked) {
+                criteria.and("id").in(ids);
+            } else {
+                criteria.and("id").nin(ids);
+            }
+        }
         Set<String> solved = new HashSet<>(solvedIds(userId));
         return PageResponse.find(mongo, Query.query(criteria), Problem.class, page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
-                .map(p -> new ProblemSummary(p.getId(), p.getTitle(), p.getDifficulty(), p.getTopics(), solved.contains(p.getId())));
+                .map(p -> {
+                    MarkView mark = view(p.getId(), solved.contains(p.getId()), marks.get(p.getId()));
+                    return new ProblemSummary(p.getId(), p.getTitle(), p.getDifficulty(), p.getTopics(), p.getLeetcodeUrl(),
+                            p.getEditorial() != null, p.getBatchId(), mark.solved(), mark.done(), mark.bookmarked(), mark.note());
+                });
     }
 
     public ProblemView get(String userId, String id) {
         Problem p = requireVisible(userId, id);
+        MarkView mark = mark(userId, id);
         return new ProblemView(p.getId(), p.getTitle(), p.getStatement(), p.getDifficulty(), p.getTopics(), p.getInputFormat(),
-                p.getOutputFormat(), p.getConstraints(), p.getExamples(), p.getStarterCode(), p.getAuthorName(), p.getStatus(),
-                solvedIds(userId).contains(id));
+                p.getOutputFormat(), p.getConstraints(), p.getExamples(), p.getStarterCode(), p.getLeetcodeUrl(), p.getEditorial(),
+                p.getBatchId(), p.getAuthorName(), p.getStatus(), mark.solved(), mark.done(), mark.bookmarked(), mark.note());
+    }
+
+    // ---- bookmark, note, done -------------------------------------------------------------------------
+
+    public MarkView setBookmark(String userId, String id, boolean bookmarked) {
+        return setMark(userId, id, "bookmarked", bookmarked);
+    }
+
+    public MarkView setDone(String userId, String id, boolean done) {
+        return setMark(userId, id, "done", done);
+    }
+
+    /** Null removes the note. */
+    public MarkView setNote(String userId, String id, String note) {
+        return setMark(userId, id, "note", note);
+    }
+
+    private MarkView setMark(String userId, String problemId, String field, Object value) {
+        requireVisible(userId, problemId);
+        Query key = Query.query(Criteria.where("userId").is(userId).and("problemId").is(problemId));
+        Update update = new Update().set(field, value);
+        try {
+            mongo.upsert(key, update, ProblemMark.class);
+        } catch (DuplicateKeyException createdInParallel) {
+            mongo.updateFirst(key, update, ProblemMark.class);
+        }
+        return mark(userId, problemId);
+    }
+
+    private MarkView mark(String userId, String problemId) {
+        ProblemMark mark = mongo.findOne(Query.query(Criteria.where("userId").is(userId).and("problemId").is(problemId)), ProblemMark.class);
+        return view(problemId, solvedIds(userId).contains(problemId), mark);
+    }
+
+    private static MarkView view(String problemId, boolean solved, ProblemMark mark) {
+        return mark == null ? new MarkView(problemId, solved, solved, false, null)
+                : new MarkView(problemId, solved, solved || mark.isDone(), mark.isBookmarked(), mark.getNote());
+    }
+
+    private Map<String, ProblemMark> marks(String userId) {
+        return mongo.find(Query.query(Criteria.where("userId").is(userId)), ProblemMark.class).stream()
+                .collect(Collectors.toMap(ProblemMark::getProblemId, Function.identity()));
     }
 
     // ---- problems added by students -------------------------------------------------------------------
@@ -84,6 +164,7 @@ public class ProblemService {
         problem.setStatus(Problem.Status.PENDING_REVIEW);
         problem.setAuthorId(user.id());
         problem.setAuthorName(user.name());
+        problem.setBatchId(null);
         Problem saved = mongo.insert(problem);
         activities.record(user.id(), ActivityType.PROBLEM_ADDED, "Added problem " + saved.getTitle(), saved.getId());
         return saved;
@@ -101,12 +182,14 @@ public class ProblemService {
         incoming.setCreatedAt(existing.getCreatedAt());
         incoming.setAuthorId(existing.getAuthorId());
         incoming.setAuthorName(existing.getAuthorName());
+        incoming.setBatchId(existing.getBatchId());
         incoming.setStatus(Problem.Status.PENDING_REVIEW);
         return mongo.save(incoming);
     }
 
     public void deleteOwn(String userId, String id) {
         mongo.remove(requireOwnUnpublished(userId, id));
+        mongo.remove(Query.query(Criteria.where("problemId").is(id)), ProblemMark.class);
     }
 
     // ---- attempts -------------------------------------------------------------------------------------
@@ -166,10 +249,12 @@ public class ProblemService {
                 "problemId", ProblemSubmission.class, String.class);
     }
 
-    /** Authors can open and test their own problems before they are published. */
+    /** Batch problems exist for members only. Authors can open and test their own problems before they are published. */
     private Problem requireVisible(String userId, String id) {
         Problem p = mongo.findById(id, Problem.class);
-        if (p == null || (p.getStatus() != Problem.Status.PUBLISHED && !userId.equals(p.getAuthorId()))) {
+        boolean visible = p != null && (userId.equals(p.getAuthorId())
+                || p.getStatus() == Problem.Status.PUBLISHED && (p.getBatchId() == null || batches.isMember(userId, p.getBatchId())));
+        if (!visible) {
             throw ApiException.notFound("PROBLEM_NOT_FOUND", "Problem not found");
         }
         return p;

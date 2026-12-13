@@ -58,7 +58,7 @@ User id, e-mail and roles always come from the token, never from the request bod
 | Entitlements | What is allowed, what is used | - |
 | Learning | Programs, courses, resources, progress, study plans | Manage; mentors assign study plans |
 | Mock tests | Attempts with time limit, results, rank, solutions, weak topics | Tests and questions |
-| Coding problems | Solve, add own problems, statistics | Review and publish |
+| Coding problems | Solve here or on LeetCode, editorial, bookmark, private note, done tick, add own problems, statistics | Review and publish |
 | Projects | Enroll, milestones, submit, feedback | Manage; mentors review |
 | Interviews, one-to-one support | Book, cancel, feedback, notes | Slots; mentors give feedback |
 | Workshops | Register, recordings | Manage, attendance |
@@ -128,7 +128,10 @@ If the server stops between payment and activation, a job completes the activati
 
 - **Mock tests:** one running attempt per test; starting again resumes it. The server evaluates and keeps the time. Correct answers are only sent with the result.
 - **Coding problems:** submissions are queued and judged one after another in the compiler service; judging stops at the first failed test case. The compiler allows about 20 runs a minute per key, so under load results take longer. A student can have one submission running.
-- **Problems added by students** are visible to others after an administrator published them. At most 10 test cases.
+- **Problems added by students** are visible to others after an administrator published them. One to ten test cases; they stay hidden, `examples` are shown.
+- **Who sees a problem:** always signed-in users only. Problems without `batchId` (added by a super admin, or by students and published) are for everybody; problems with `batchId` only for members of that batch, others get 404. An `ADMIN` can add problems for a batch only.
+- **Batch members:** students join `OPEN` batches by themselves. For a private batch set `status: CLOSED` and add students with `POST /admin/batches/{id}/members`.
+- **LeetCode link, editorial, bookmark, note, done:** `leetcodeUrl` and `editorial` (text) are optional. Bookmark, note and done belong to one user and are never shown to others.
 - **Sessions:** one student per slot. Free cancellation until 6 hours before. The slot must be within the subscription period.
 - **Workshops:** `FREE`, `STANDARD` or `ADVANCED`. Seats cannot be overbooked.
 - **Doubts and reviews** without a mentor belong to the first mentor who answers.
@@ -203,7 +206,7 @@ Decide by `error`; show `message`. `VALIDATION_FAILED` also has `fieldErrors`: `
 | Government jobs | `LINK_NOT_AVAILABLE`, `UNTRUSTED_LINK`, `IMPORT_RUNNING`, `INVALID_IMPORT_KEY` |
 | Payment | `INVALID_PAYMENT_SIGNATURE`, `PAYMENT_MISMATCH`, `CHECKOUT_EXPIRED`, `PAYMENTS_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR` |
 | Bookings | `CATEGORY_MISMATCH`, `AFTER_SUBSCRIPTION_END`, `TOO_LATE_TO_CANCEL` |
-| Problems | `SUBMISSION_RUNNING`, `PROBLEM_PUBLISHED`, `JUDGE_UNAVAILABLE` |
+| Problems | `SUBMISSION_RUNNING`, `BATCH_REQUIRED`, `UNKNOWN_BATCH`, `SUPER_ADMIN_REQUIRED`, `PROBLEM_PUBLISHED`, `JUDGE_UNAVAILABLE` |
 | Requests | `ALREADY_REQUESTED`, `ALREADY_ADMIN`, `TOO_MANY_PENDING`, `ALREADY_DECIDED`, `BATCH_DETAILS_REQUIRED`, `AUTH_SERVICE_ERROR` |
 | General | `UNAUTHORIZED` (401), `FORBIDDEN` (403), `..._NOT_FOUND` (404), `ALREADY_EXISTS`, `CONCURRENT_MODIFICATION` (409), `VALIDATION_FAILED`, `MALFORMED_REQUEST` (400), 429 = too many requests |
 
@@ -221,7 +224,7 @@ Database `anobyt_data_service`. Indexes are created at startup.
 | Subscriptions | `subscriptions`, `entitlements`, `entitlement_usage` |
 | Payments | `payment_orders`, `payment_transactions`, `payment_webhook_events` |
 | Learning | `programs`, `courses`, `learning_resources`, `learning_progress`, `study_plans`, `batches`, `batch_members` |
-| Tests and problems | `mock_tests`, `test_questions`, `test_attempts`, `test_results`, `problems`, `problem_submissions` |
+| Tests and problems | `mock_tests`, `test_questions`, `test_attempts`, `test_results`, `problems`, `problem_submissions`, `problem_marks` |
 | Projects | `projects`, `project_assignments`, `project_submissions`, `project_reviews` |
 | Mentoring | `mentors`, `interviews`, `interview_feedback`, `support_sessions`, `workshops`, `workshop_registrations`, `doubts`, `career_reviews` |
 | Government jobs | `government_jobs`, `government_results`, `government_sources`, `government_sync_logs`, `government_record_history` |

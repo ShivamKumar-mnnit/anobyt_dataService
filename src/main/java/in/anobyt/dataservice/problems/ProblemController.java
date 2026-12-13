@@ -29,8 +29,10 @@ public class ProblemController {
     @GetMapping
     public PageResponse<ProblemService.ProblemSummary> list(AuthUser user, @RequestParam(required = false) Problem.Difficulty difficulty,
                                                             @RequestParam(required = false) String topic, @RequestParam(required = false) String q,
+                                                            @RequestParam(required = false) Boolean bookmarked,
+                                                            @RequestParam(required = false) String batchId,
                                                             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return service.list(user.id(), difficulty, topic, q, page, size);
+        return service.list(user.id(), difficulty, topic, q, bookmarked, batchId, page, size);
     }
 
     @GetMapping("/{id}")
@@ -59,6 +61,42 @@ public class ProblemController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(AuthUser user, @PathVariable String id) {
         service.deleteOwn(user.id(), id);
+    }
+
+    @Operation(summary = "Bookmark a problem")
+    @PutMapping("/{id}/bookmark")
+    public ProblemService.MarkView addBookmark(AuthUser user, @PathVariable String id) {
+        return service.setBookmark(user.id(), id, true);
+    }
+
+    @Operation(summary = "Remove the bookmark")
+    @DeleteMapping("/{id}/bookmark")
+    public ProblemService.MarkView removeBookmark(AuthUser user, @PathVariable String id) {
+        return service.setBookmark(user.id(), id, false);
+    }
+
+    @Operation(summary = "Save the private note")
+    @PutMapping("/{id}/note")
+    public ProblemService.MarkView saveNote(AuthUser user, @PathVariable String id, @Valid @RequestBody ProblemService.NoteRequest request) {
+        return service.setNote(user.id(), id, request.note());
+    }
+
+    @Operation(summary = "Delete the private note")
+    @DeleteMapping("/{id}/note")
+    public ProblemService.MarkView deleteNote(AuthUser user, @PathVariable String id) {
+        return service.setNote(user.id(), id, null);
+    }
+
+    @Operation(summary = "Tick a problem as done, for example after solving it on LeetCode")
+    @PutMapping("/{id}/done")
+    public ProblemService.MarkView markDone(AuthUser user, @PathVariable String id) {
+        return service.setDone(user.id(), id, true);
+    }
+
+    @Operation(summary = "Remove the tick. Problems accepted by the judge stay done")
+    @DeleteMapping("/{id}/done")
+    public ProblemService.MarkView unmarkDone(AuthUser user, @PathVariable String id) {
+        return service.setDone(user.id(), id, false);
     }
 
     @Operation(summary = "Submit a solution. Poll the returned submission until its status is DONE")
