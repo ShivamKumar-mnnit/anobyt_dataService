@@ -48,6 +48,7 @@ User id, e-mail and roles always come from the token, never from the request bod
 | Module | Students | Administrators and mentors |
 |---|---|---|
 | Website content | Home, about, services, FAQ, testimonials, blogs, contact, footer, navigation, banners, announcements | Edit, draft, publish, schedule |
+| Government jobs | Jobs, results and the updates of the last 72 hours, without login; official links after login | Run the import, switch sources, add or correct records |
 | Student types | College, class 11-12, JEE, government exams, and learning tracks | Add new types and tracks without code changes |
 | Profile | Onboarding, education, goals, links | Search, view, edit |
 | Dashboard | Everything for the start page in one call | Overview, revenue |
@@ -160,6 +161,31 @@ Use the Postman collection as the reference: it has an example response for almo
 
 **Compiler.** Do not put a compiler API key into public frontend code: anyone can read and use it.
 
+## Government jobs and results
+
+| Endpoint | Who |
+|---|---|
+| `GET /api/v1/government/jobs`, `/results` | Everyone. Filters: `q`, `organization`, `examCategory`, `state`, `publishedFrom`, `publishedTo`; jobs also `qualification`, `jobType`, `applicationStatus` (`OPEN`, `UPCOMING`, `CLOSED`, `UNKNOWN`) |
+| `GET /api/v1/government/latest-updates`, `/jobs/latest`, `/results/latest` | Everyone. Published in the last 72 hours |
+| `GET /api/v1/government/jobs/{id}`, `/results/{id}` | Everyone |
+| `GET /api/v1/government/jobs/{id}/apply`, `/results/{id}/official-link` | Signed-in users. Answers `{"url": "..."}`; 401 means "show the login" |
+| `POST /api/v1/government/import` | Header `X-Import-Key` |
+| `POST /api/v1/admin/government/import`, `PUT /api/v1/admin/government/sources/{id}` | Super admin |
+| `GET /api/v1/admin/government/imports`, `/sources`; CRUD on `/jobs`, `/results` | Administrators |
+
+The import runs every night at 12:00 AM Indian time and answers with what it found per source. It updates existing records instead of adding them twice, keeps a history of changes, and deletes nothing when a source fails. Records that an administrator changed are left alone. Set `status` to `ARCHIVED` to hide one; a deleted record comes back with the next import.
+
+| Source | Data |
+|---|---|
+| `ssc` | Staff Selection Commission: examination notices, results |
+| `sbi` | State Bank of India: openings with dates, selection lists |
+| `ibps` | IBPS: open registrations of banks, results |
+| `bpsc` | Bihar Public Service Commission: advertisements, results |
+| `isro` | ISRO: advertisements, selection lists |
+| `sarkariresult` | **Off.** Its firewall answers 403 to the production server. The platform specification rules out working around such blocks. Once the owner of the website has allowed the server: `PUT /api/v1/admin/government/sources/sarkariresult` with `{"enabled": true}` |
+
+`publishedAt` is the date given by the source and is missing when there is none; such records never appear as "latest". To add a source, implement `GovernmentSourceAdapter`.
+
 ## Error codes
 
 ```json
@@ -174,6 +200,7 @@ Decide by `error`; show `message`. `VALIDATION_FAILED` also has `fieldErrors`: `
 | Limit used up | `USAGE_LIMIT_REACHED`, `ATTEMPT_LIMIT_REACHED` |
 | Somebody was faster | `SLOT_NOT_AVAILABLE`, `WORKSHOP_FULL`, `BATCH_NOT_OPEN` |
 | Checkout | `PLAN_NOT_PURCHASABLE`, `ALREADY_SUBSCRIBED`, `NOT_AN_UPGRADE`, `NOTHING_TO_RENEW`, `SUBSCRIPTION_SUSPENDED`, `COUPON_INVALID`, `COUPON_NOT_APPLICABLE`, `COUPON_EXHAUSTED`, `COUPON_ALREADY_USED`, `COUPON_MIN_AMOUNT` |
+| Government jobs | `LINK_NOT_AVAILABLE`, `UNTRUSTED_LINK`, `IMPORT_RUNNING`, `INVALID_IMPORT_KEY` |
 | Payment | `INVALID_PAYMENT_SIGNATURE`, `PAYMENT_MISMATCH`, `CHECKOUT_EXPIRED`, `PAYMENTS_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR` |
 | Bookings | `CATEGORY_MISMATCH`, `AFTER_SUBSCRIPTION_END`, `TOO_LATE_TO_CANCEL` |
 | Problems | `SUBMISSION_RUNNING`, `PROBLEM_PUBLISHED`, `JUDGE_UNAVAILABLE` |
@@ -197,6 +224,7 @@ Database `anobyt_data_service`. Indexes are created at startup.
 | Tests and problems | `mock_tests`, `test_questions`, `test_attempts`, `test_results`, `problems`, `problem_submissions` |
 | Projects | `projects`, `project_assignments`, `project_submissions`, `project_reviews` |
 | Mentoring | `mentors`, `interviews`, `interview_feedback`, `support_sessions`, `workshops`, `workshop_registrations`, `doubts`, `career_reviews` |
+| Government jobs | `government_jobs`, `government_results`, `government_sources`, `government_sync_logs`, `government_record_history` |
 | Files and log | `fs.files`, `fs.chunks`, `audit_logs` |
 
 Unique indexes protect what must exist only once, for example one running attempt per student and test, one usage counter per entitlement and period, and one transaction per payment.
@@ -213,6 +241,7 @@ Unique indexes protect what must exist only once, for example one running attemp
 | Session and workshop reminders | 15 minutes |
 | Expiry reminders (7 days and 1 day before) | 1 hour |
 | Close abandoned checkouts | 1 hour |
+| Import government jobs and results | Every day at 12:00 AM Indian time |
 
 Access never depends on a job: an expired subscription gives no access, even before the job has run.
 

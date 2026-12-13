@@ -19,6 +19,7 @@ public record AppProperties(
         Mail mail,
         Requests requests,
         Compiler compiler,
+        Government government,
         Jobs jobs) {
 
     public boolean isProduction() {
@@ -57,6 +58,9 @@ public record AppProperties(
     }
 
     public record Compiler(String baseUrl, String apiKey) {
+    }
+
+    public record Government(String importKey, String userAgent) {
     }
 
     public record Jobs(boolean enabled) {

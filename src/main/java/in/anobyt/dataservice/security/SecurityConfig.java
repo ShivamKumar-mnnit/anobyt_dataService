@@ -4,6 +4,7 @@ import in.anobyt.dataservice.config.AppProperties;
 import in.anobyt.dataservice.mentors.MentorService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -61,6 +62,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PublicEndpoints.MATCHER).permitAll()
                         .requestMatchers("/api/v1/admin/requests/*/approve", "/api/v1/admin/requests/*/reject").hasRole("SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/government/import").hasRole("SUPER_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/admin/government/sources/*").hasRole("SUPER_ADMIN")
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .requestMatchers("/api/v1/mentor/**").access((authentication, context) ->
                                 new AuthorizationDecision(authentication.get() instanceof JwtAuthenticationToken token

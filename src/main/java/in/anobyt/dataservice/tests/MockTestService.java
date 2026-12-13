@@ -84,10 +84,20 @@ public class MockTestService {
         if (questions(testId).isEmpty()) {
             throw ApiException.conflict("TEST_NOT_AVAILABLE", "This test has no questions yet");
         }
-        if (test.getMaxAttempts() != null && attempts(userId, testId) >= test.getMaxAttempts()) {
-            throw ApiException.conflict("ATTEMPT_LIMIT_REACHED", "You have used all attempts for this test");
+        String usageId;
+        try {
+            if (test.getMaxAttempts() != null && attempts(userId, testId) >= test.getMaxAttempts()) {
+                throw ApiException.conflict("ATTEMPT_LIMIT_REACHED", "You have used all attempts for this test");
+            }
+            usageId = test.isPremium() ? entitlements.consume(userId, FeatureKeys.MOCK_TESTS) : null;
+        } catch (ApiException limitReached) {
+            // A double click: the other request may have taken the last attempt since the check above.
+            TestAttempt startedInParallel = running(userId, testId);
+            if (startedInParallel != null && now.isBefore(startedInParallel.getExpiresAt())) {
+                return view(startedInParallel, test);
+            }
+            throw limitReached;
         }
-        String usageId = test.isPremium() ? entitlements.consume(userId, FeatureKeys.MOCK_TESTS) : null;
         TestAttempt attempt = new TestAttempt();
         attempt.setUserId(userId);
         attempt.setTestId(testId);

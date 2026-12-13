@@ -1,6 +1,8 @@
 package in.anobyt.dataservice.jobs;
 
 import in.anobyt.dataservice.booking.BookingService;
+import in.anobyt.dataservice.government.GovernmentImport;
+import in.anobyt.dataservice.government.GovernmentImportService;
 import in.anobyt.dataservice.interviews.Interview;
 import in.anobyt.dataservice.payment.PaymentService;
 import in.anobyt.dataservice.problems.JudgeService;
@@ -25,6 +27,13 @@ public class ScheduledJobs {
     private final BookingService bookings;
     private final WorkshopService workshops;
     private final JudgeService judge;
+    private final GovernmentImportService governmentImport;
+
+    /** Every night at 12:00 AM Indian time. */
+    @Scheduled(cron = "0 0 0 * * *", zone = "${app.zone}")
+    public void importGovernmentJobs() {
+        governmentImport.run(GovernmentImport.Trigger.SCHEDULE);
+    }
 
     @Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT30S")
     public void expireSubscriptions() {

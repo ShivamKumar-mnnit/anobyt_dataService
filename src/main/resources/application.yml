@@ -123,5 +123,10 @@ app:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:anobyt@anobyt.in}
     from-name: ${MAIL_FROM_NAME:Anobyt}
+  government:
+    # Lets POST /api/v1/government/import run without signing in. Empty: only super admins can start an import.
+    import-key: ${GOVERNMENT_IMPORT_KEY:}
+    # Name under which the importer reads the source websites.
+    user-agent: ${GOVERNMENT_USER_AGENT:GovJobsImporter/1.0}
   jobs:
     enabled: ${JOBS_ENABLED:true}

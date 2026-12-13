@@ -44,7 +44,7 @@ class RazorpayPaymentProviderTest {
         server.start();
         AppProperties props = new AppProperties("test", null, null, null, null, null, null,
                 new AppProperties.Payment("razorpay", null, new AppProperties.Razorpay(
-                        "http://localhost:" + server.getAddress().getPort(), "key", "secret", "hook")), null, null, null, null);
+                        "http://localhost:" + server.getAddress().getPort(), "key", "secret", "hook")), null, null, null, null, null);
         provider = new RazorpayPaymentProvider(props, RestClient.builder(), new ObjectMapper());
         order = new PaymentOrder();
         order.setId("o1");

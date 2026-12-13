@@ -56,6 +56,7 @@ All settings are environment variables. The defaults are in [application.yml](sr
 | `UPGRADE_PRORATION` | `CREDIT_UNUSED` (default) or `NONE` |
 | `BOOKING_CANCELLATION_NOTICE` | Latest free cancellation before a session (default `6h`) |
 | `MAIL_ENABLED`, `MAIL_*` | E-mail notifications. Off = in-app only |
+| `GOVERNMENT_IMPORT_KEY` | Lets `POST /api/v1/government/import` run with the header `X-Import-Key`. Empty: only super admins can start an import |
 | `SWAGGER_ENABLED`, `JOBS_ENABLED`, `PORT` | `true`, `true`, `8081` |
 
 ## Deploy on the VPS (next to the auth service)

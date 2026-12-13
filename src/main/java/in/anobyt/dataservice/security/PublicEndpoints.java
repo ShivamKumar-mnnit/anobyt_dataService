@@ -19,6 +19,11 @@ public final class PublicEndpoints {
             "/api/v1/learning-tracks",
             "/api/v1/mentors",
             "/api/v1/mentors/*",
+            "/api/v1/government/jobs",
+            "/api/v1/government/jobs/*",
+            "/api/v1/government/results",
+            "/api/v1/government/results/*",
+            "/api/v1/government/latest-updates",
             "/actuator/health",
             "/actuator/health/**",
             "/swagger-ui.html",
@@ -40,6 +45,8 @@ public final class PublicEndpoints {
         }
         // Authenticated by the payment provider's signature instead of a token.
         matchers.add(paths.matcher(HttpMethod.POST, "/api/v1/payments/webhooks/*"));
+        // Authenticated by the import key.
+        matchers.add(paths.matcher(HttpMethod.POST, "/api/v1/government/import"));
         matchers.add(paths.matcher("/error"));
         return new OrRequestMatcher(matchers);
     }
