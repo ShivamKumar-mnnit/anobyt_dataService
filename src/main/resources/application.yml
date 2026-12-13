@@ -1,0 +1,127 @@
+# No secrets live in this file. Every secret comes from environment variables
+# (the server's .env file in production, a git-ignored ./.env file locally).
+
+server:
+  port: ${PORT:8081}
+  # TLS is terminated by Caddy; trust its X-Forwarded-* headers.
+  forward-headers-strategy: framework
+  shutdown: graceful
+  error:
+    include-message: never
+
+spring:
+  application:
+    name: data-service
+  config:
+    # Local development: values in ./.env are loaded if the file exists. Real env vars take precedence.
+    import: optional:file:.env[.properties]
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://localhost:27017}
+      database: ${MONGODB_DATABASE:anobyt_data_service}
+      # Creates the indexes declared on the documents at startup.
+      auto-index-creation: true
+      uuid-representation: standard
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+  task:
+    scheduling:
+      pool:
+        size: 4
+  jackson:
+    default-property-inclusion: non_null
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:true}
+      mail.smtp.ssl.enable: ${MAIL_SSL:false}
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
+management:
+  # Metrics are not exported, so there is no reason to collect them per URL.
+  metrics:
+    enable:
+      http: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,mongo
+  health:
+    mail:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    path: /swagger-ui.html
+
+logging:
+  pattern:
+    level: "%5p [%X{requestId:-}]"
+
+app:
+  # "production" refuses to start with the mock payment provider.
+  environment: ${APP_ENVIRONMENT:development}
+  # Calendar used for subscription months and usage periods.
+  zone: Asia/Kolkata
+  auth:
+    # Tokens are issued by the Machine Token Service. These must match its APP_ISSUER / JWT_AUDIENCE.
+    issuer: ${AUTH_ISSUER:https://auth.anobyt.in}
+    audience: ${AUTH_AUDIENCE:anobyt-services}
+    jwk-set-uri: ${AUTH_JWKS_URI:https://auth.anobyt.in/.well-known/jwks.json}
+    # Used to change roles after a super admin approved an ADMIN_ACCESS request.
+    base-url: ${AUTH_BASE_URL:https://auth.anobyt.in}
+  requests:
+    # Only users with an active paid plan may ask to become an administrator.
+    admin-access-needs-paid-plan: ${ADMIN_ACCESS_NEEDS_PAID_PLAN:true}
+  compiler:
+    # Existing code execution service (api.anobyt.in). Without an API key, problem submissions return 503.
+    base-url: ${COMPILER_BASE_URL:https://api.anobyt.in}
+    api-key: ${COMPILER_API_KEY:}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+  rate-limit:
+    # Per signed-in user, or per IP address for anonymous calls.
+    requests-per-minute: ${RATE_LIMIT_PER_MINUTE:240}
+  subscription:
+    # CREDIT_UNUSED: the unused part of the current subscription is deducted from an upgrade. NONE: full price.
+    upgrade-proration: ${UPGRADE_PRORATION:CREDIT_UNUSED}
+    # Days before expiry on which a renewal reminder is sent.
+    reminder-days: 7,1
+  booking:
+    # Students can cancel (and get the usage back) until this long before the start.
+    cancellation-notice: ${BOOKING_CANCELLATION_NOTICE:6h}
+  payment:
+    # none | razorpay | mock (mock is for local development only)
+    provider: ${PAYMENT_PROVIDER:none}
+    checkout-ttl: 30m
+    razorpay:
+      base-url: https://api.razorpay.com/v1
+      key-id: ${RAZORPAY_KEY_ID:}
+      key-secret: ${RAZORPAY_KEY_SECRET:}
+      webhook-secret: ${RAZORPAY_WEBHOOK_SECRET:}
+  mail:
+    # When false, notifications are only stored in-app.
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:anobyt@anobyt.in}
+    from-name: ${MAIL_FROM_NAME:Anobyt}
+  jobs:
+    enabled: ${JOBS_ENABLED:true}

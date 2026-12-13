@@ -1,0 +1,14 @@
+[
+  {"code": "COLLEGE", "name": "College Students", "sortOrder": 1,
+   "description": "Programming, projects, interviews and placement preparation.",
+   "focusAreas": ["Data Structures and Algorithms", "Programming and problem solving", "Web and software development", "Industry-level projects", "GitHub and portfolio building", "Resume creation and review", "LinkedIn profile optimization", "Technical and HR mock interviews", "Placement preparation", "Career guidance and mentorship"]},
+  {"code": "CLASS_11_12", "name": "Class 11th and 12th Students", "sortOrder": 2,
+   "description": "Physics, Chemistry and Mathematics with board examination preparation.",
+   "focusAreas": ["Physics, Chemistry and Mathematics", "Board examination preparation", "Chapter-wise practice tests", "Revision schedules", "Concept-based doubt solving", "Study planning", "Performance tracking", "Time management and examination strategy"]},
+  {"code": "JEE", "name": "JEE Aspirants", "sortOrder": 3,
+   "description": "JEE Main and JEE Advanced preparation.",
+   "focusAreas": ["Physics, Chemistry and Mathematics", "Chapter-wise mock tests", "Full-length examination simulations", "Previous-year question practice", "Weak-topic identification", "Revision planning", "One-to-one doubt solving", "Exam strategy and time management"]},
+  {"code": "GOVT_EXAM", "name": "Government Exam Aspirants", "sortOrder": 4,
+   "description": "SSC, Banking, UPSC, state-level and Railway examinations.",
+   "focusAreas": ["General knowledge and current affairs", "Quantitative aptitude", "Reasoning", "English and comprehension", "General studies", "Previous-year question practice", "Interview preparation", "Document and application guidance"]}
+]

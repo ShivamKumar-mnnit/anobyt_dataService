@@ -1,0 +1,14 @@
+[
+  {"code": "PLACEMENT", "categoryCode": "COLLEGE", "name": "Placement Preparation", "sortOrder": 1},
+  {"code": "SOFTWARE_DEVELOPMENT", "categoryCode": "COLLEGE", "name": "Web and Software Development", "sortOrder": 2},
+  {"code": "DSA", "categoryCode": "COLLEGE", "name": "Data Structures and Algorithms", "sortOrder": 3},
+  {"code": "CLASS_11", "categoryCode": "CLASS_11_12", "name": "Class 11 PCM", "sortOrder": 1},
+  {"code": "CLASS_12_BOARDS", "categoryCode": "CLASS_11_12", "name": "Class 12 Boards", "sortOrder": 2},
+  {"code": "JEE_MAIN", "categoryCode": "JEE", "name": "JEE Main", "sortOrder": 1},
+  {"code": "JEE_ADVANCED", "categoryCode": "JEE", "name": "JEE Advanced", "sortOrder": 2},
+  {"code": "SSC", "categoryCode": "GOVT_EXAM", "name": "SSC", "sortOrder": 1},
+  {"code": "BANKING", "categoryCode": "GOVT_EXAM", "name": "Banking", "sortOrder": 2},
+  {"code": "UPSC", "categoryCode": "GOVT_EXAM", "name": "UPSC", "sortOrder": 3},
+  {"code": "STATE_PSC", "categoryCode": "GOVT_EXAM", "name": "State-level Examinations", "sortOrder": 4},
+  {"code": "RAILWAY", "categoryCode": "GOVT_EXAM", "name": "Railway", "sortOrder": 5}
+]

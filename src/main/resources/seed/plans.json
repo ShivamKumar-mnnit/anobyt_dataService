@@ -1,0 +1,14 @@
+[
+  {"code": "STARTER", "name": "Anobyt Starter", "durationMonths": 1, "price": 0, "currency": "INR", "discountPercentage": 0, "tier": 1,
+   "tagline": "Build consistency. Test your preparation. Get initial guidance.",
+   "description": "Initial preparation and assessment",
+   "benefits": ["Four weekly mock tests or assessments", "Four weekly mock interview or practice sessions for your track", "One one-to-one doubt-solving and performance-review session", "Basic performance report", "Relevant learning resources and practice material", "Basic study and preparation roadmap", "Weekly progress tracking", "Basic resume review for eligible college students", "Basic learning support"]},
+  {"code": "GROWTH", "name": "Anobyt Growth", "durationMonths": 6, "price": 0, "currency": "INR", "discountPercentage": 0, "tier": 2, "highlighted": true,
+   "tagline": "Develop skills. Build projects. Get structured guidance.",
+   "description": "Structured learning and skill development",
+   "benefits": ["Weekly mock tests and assessments", "Weekly mock interview or track-specific practice", "Two guided industry-level projects or track-specific exercises", "Project code review and feedback", "Two one-to-one support sessions per month", "Regular doubt-solving support", "Monthly doubt-solving and management workshops", "Detailed resume, LinkedIn and GitHub guidance for college students", "Personalized learning roadmap", "Monthly progress reports and weak-area identification", "Structured revision and examination planning", "Workshop recordings and learning notes where available", "Priority doubt-solving support"]},
+  {"code": "ELITE", "name": "Anobyt Elite", "durationMonths": 12, "price": 0, "currency": "INR", "discountPercentage": 0, "tier": 3,
+   "tagline": "Complete preparation. Real-world readiness. Personalized mentorship.",
+   "description": "Long-term mentoring and complete preparation",
+   "benefits": ["Comprehensive weekly mock tests and assessments", "Weekly mock interview or track-specific practice", "Four guided industry-level projects or track-specific exercises", "Project architecture and deployment guidance", "Four one-to-one support sessions per month", "Monthly expert-led workshops and special events", "Resume building from scratch with multiple improvement rounds", "LinkedIn and GitHub portfolio development", "Advanced technical, HR and placement preparation", "Personalized long-term roadmap", "Monthly performance and quarterly strategy reviews", "Priority mentorship and support", "Personalized weak-topic improvement strategy", "Completion certificates for eligible programs, where offered"]}
+]

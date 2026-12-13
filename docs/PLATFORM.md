@@ -1,0 +1,226 @@
+# Anobyt Data Service: what it covers
+
+- [Architecture](#architecture)
+- [Who may do what](#who-may-do-what)
+- [Modules](#modules)
+- [Activity and "your requests"](#activity-and-your-requests)
+- [Plans, payments and entitlements](#plans-payments-and-entitlements)
+- [Learning features: the rules](#learning-features-the-rules)
+- [Frontend guide](#frontend-guide)
+- [Error codes](#error-codes)
+- [Data model](#data-model)
+- [Background jobs](#background-jobs)
+- [Not included](#not-included)
+
+## Architecture
+
+```
+ anobyt.in (frontend)
+   |            |                   |
+   | login      | everything else   | "Run" button, terminal
+   v            v                   v
+ auth.anobyt.in   data.anobyt.in   api.anobyt.in
+ (users, roles,   (this service)-->(compiler: judges submissions)
+  tokens)  <---------|   |
+           keys,         |--> Razorpay
+           role change   |--> MongoDB, e-mail
+```
+
+- **Login** is not part of this service. It checks the signature, issuer, audience, type and expiry of the auth service's access tokens with that service's public keys.
+- **One Spring Boot application**, one package per feature under `in.anobyt.dataservice`. Features use each other's services, never each other's payment or plan logic.
+- **Entitlements are checked in one place** (`entitlement`). No feature looks at plan names.
+- **Parallel requests are safe.** Status changes and counters are single conditional database updates, so a double click cannot book twice, use two units or activate two plans.
+
+## Who may do what
+
+| Role | Where it comes from | Access |
+|---|---|---|
+| Visitor | no token | Website content, plans, categories, mentors |
+| Student | `USER` in the token | Own data only. Another student's ids give 404 |
+| Mentor | Any account whose e-mail an admin added under *mentors* | `/api/v1/mentor/**`: assigned and open work |
+| Administrator | `ADMIN` in the token | `/api/v1/admin/**` |
+| Super admin | `SUPER_ADMIN` in the token | Same, and decides about requests |
+
+User id, e-mail and roles always come from the token, never from the request body.
+
+## Modules
+
+| Module | Students | Administrators and mentors |
+|---|---|---|
+| Website content | Home, about, services, FAQ, testimonials, blogs, contact, footer, navigation, banners, announcements | Edit, draft, publish, schedule |
+| Student types | College, class 11-12, JEE, government exams, and learning tracks | Add new types and tracks without code changes |
+| Profile | Onboarding, education, goals, links | Search, view, edit |
+| Dashboard | Everything for the start page in one call | Overview, revenue |
+| Plans | Plans, comparison table per student type | Prices, discounts, limits per plan and student type, coupons |
+| Subscriptions | Buy, renew, upgrade, cancel, history | Grant, suspend, resume, cancel |
+| Payments | Pay, verify, history, receipt | Orders, transactions, refunds |
+| Entitlements | What is allowed, what is used | - |
+| Learning | Programs, courses, resources, progress, study plans | Manage; mentors assign study plans |
+| Mock tests | Attempts with time limit, results, rank, solutions, weak topics | Tests and questions |
+| Coding problems | Solve, add own problems, statistics | Review and publish |
+| Projects | Enroll, milestones, submit, feedback | Manage; mentors review |
+| Interviews, one-to-one support | Book, cancel, feedback, notes | Slots; mentors give feedback |
+| Workshops | Register, recordings | Manage, attendance |
+| Doubts | Ask with attachments, reply, rate | Mentors answer, admins assign |
+| Career studio | Resume, LinkedIn and GitHub review | Mentors review |
+| Activity | Timeline, streak, heat map | Activity of every student |
+| Requests and batches | Send requests, join batches | Admins see them, the super admin decides |
+| Notifications | In-app list, optional e-mail | - |
+| Audit log | - | Every administrator change: who, what, when |
+
+## Activity and "your requests"
+
+**Activity** is recorded by the server whenever one of these things happens. The frontend sends nothing.
+
+| Counts for the study streak | Only shown in the timeline |
+|---|---|
+| Problem added, attempted, solved | Subscription activated |
+| Test started, submitted | Interview, support session booked |
+| Resource completed, study task completed | Workshop registered |
+| Project enrolled, submitted, completed | Career review requested |
+| Doubt submitted | Request submitted, batch joined |
+
+- `GET /api/v1/activities/me`, `/streak`, `/calendar` for the student
+- `GET /api/v1/admin/activities?userId=` for administrators
+- The last entries are also part of the dashboard
+
+**Requests** go to the super admin:
+
+| Type | When approved |
+|---|---|
+| `BATCH_CREATION` | The batch is created and the student becomes its first member |
+| `ADMIN_ACCESS` | The auth service gives the user the role `ADMIN`. Needs an active paid plan |
+| `MENTOR_CHANGE`, `REFUND`, `PROFILE_CHANGE`, `OTHER` | Nothing happens automatically; an administrator carries it out |
+
+Status: `PENDING`, then `APPROVED`, `REJECTED` or `WITHDRAWN`. The student gets a notification with the answer. A student can have 10 open requests. The number of open requests is in `GET /api/v1/admin/analytics/overview`.
+
+See [AUTH_SERVICE_CHANGES.md](AUTH_SERVICE_CHANGES.md) for the part in the auth service.
+
+## Plans, payments and entitlements
+
+**Plans.** Starter (1 month), Growth (6 months) and Elite (12 months) and their comparison table are created on the first start from the product plan. Prices are 0, which means "not for sale yet", until an administrator sets them. Existing collections are never changed on later starts.
+
+**Buying.**
+
+1. `POST /subscriptions` creates a `PENDING` subscription. The server calculates the price.
+2. The browser opens the payment window.
+3. `POST /payments/verify` checks the signature and asks the provider for the status and amount. The webhook does the same if the browser was closed.
+4. The plan is activated exactly once, no matter how often or in which order these arrive.
+
+If the server stops between payment and activation, a job completes the activation.
+
+**Rules.**
+
+- A subscription keeps the price, name and features it was bought with.
+- **Renewal** starts when the current period ends.
+- **Upgrade** starts at once. The unused part of the current plan is deducted.
+- **Cancel** means no further period; access stays until the end. There are no automatic charges.
+- **Refund** is always for the full amount and ends access.
+- A suspended subscription gives no access, but its time continues.
+- Coupons count when the order is paid. If several people check out at the same moment, a limited coupon can be used slightly more often than its limit.
+
+**Entitlements.** Each plan feature is on or off and can have a limit per week, per month or for the whole subscription. Weeks and months count from the start of the subscription. Cancelling in time gives the use back. A row with a `categoryCode` overrides the plan for that student type, for example no resume review for JEE.
+
+**Razorpay.** Set the three keys and `PAYMENT_PROVIDER=razorpay`. Webhook: `https://data.anobyt.in/api/v1/payments/webhooks/razorpay` with the events `payment.captured`, `payment.failed` and `refund.processed`. Another provider needs one class that implements `PaymentProvider`. Card data never reaches this service.
+
+## Learning features: the rules
+
+- **Mock tests:** one running attempt per test; starting again resumes it. The server evaluates and keeps the time. Correct answers are only sent with the result.
+- **Coding problems:** submissions are queued and judged one after another in the compiler service; judging stops at the first failed test case. The compiler allows about 20 runs a minute per key, so under load results take longer. A student can have one submission running.
+- **Problems added by students** are visible to others after an administrator published them. At most 10 test cases.
+- **Sessions:** one student per slot. Free cancellation until 6 hours before. The slot must be within the subscription period.
+- **Workshops:** `FREE`, `STANDARD` or `ADVANCED`. Seats cannot be overbooked.
+- **Doubts and reviews** without a mentor belong to the first mentor who answers.
+- **Files:** PDF, PNG, JPEG and WebP up to 5 MB, 200 per student. The content is checked, not the file name. Owners, mentors and administrators can open them.
+
+## Frontend guide
+
+Use the Postman collection as the reference: it has an example response for almost every request.
+
+**Calls.** `Authorization: Bearer <access token>`. Access tokens live 15 minutes; on 401 refresh at `POST https://auth.anobyt.in/api/v1/auth/token/refresh` and repeat the call once. Dates are UTC. Fields without a value are left out. Paged lists are `{items, page, size, totalItems, totalPages}`, `size` at most 100.
+
+| Page | Calls |
+|---|---|
+| Home, FAQ, ... | `GET /content/{section}`, `/content/blogs`, `/content/announcements` |
+| Pricing | `GET /plans`, `/plans/compare?category=`; "Coming soon" if `purchasable` is false |
+| Onboarding | `GET /categories`, `/learning-tracks?category=`, then `PUT /students/me`. Show it while the dashboard says `profileComplete: false` |
+| Checkout | `POST /subscriptions/quote`, `POST /subscriptions`, payment window, `POST /payments/verify` |
+| Dashboard | `GET /students/me/dashboard` |
+| Your activity | `GET /activities/me`, `/streak`, `/calendar` |
+| Your subscription | `GET /subscriptions/me`, `/subscriptions/history`, `/payments/history`, `/entitlements/me` |
+| Your requests | `GET /requests/my-requests`, `POST /requests`, `POST /requests/{id}/withdraw` |
+| Problems | `GET /problems`, `POST /problems/{id}/submit`, then poll `GET /problems/submissions/{id}` until `DONE` |
+| Tests | `POST /tests/{id}/attempts`, autosave with `PUT .../answers`, `POST .../submit`, `GET /tests/results/{id}` |
+| Mentor area | `GET /mentor/me` (403 = not a mentor), then `/mentor/**` |
+| Admin area | Role `ADMIN` or `SUPER_ADMIN` in the token, `/admin/**`. Approve buttons only for `SUPER_ADMIN` |
+
+(All paths start with `/api/v1`.)
+
+**Razorpay Checkout:** `key` = `payment.publicKey`, `order_id` = `payment.providerOrderId`, `amount` = `payment.amountInMinorUnits`. Then send `{orderId: payment.orderId, paymentId: razorpay_payment_id, signature: razorpay_signature}` to `/payments/verify`. If `payment` is missing, nothing has to be paid and the plan is already active.
+
+**Compiler.** Do not put a compiler API key into public frontend code: anyone can read and use it.
+
+## Error codes
+
+```json
+{"timestamp": "...", "status": 403, "error": "USAGE_LIMIT_REACHED", "message": "...", "path": "/api/v1/..."}
+```
+
+Decide by `error`; show `message`. `VALIDATION_FAILED` also has `fieldErrors`: `{"links.github": "..."}`.
+
+| Situation | Codes |
+|---|---|
+| Show the pricing page | `NO_ACTIVE_SUBSCRIPTION`, `FEATURE_NOT_INCLUDED`, `PAID_PLAN_REQUIRED` |
+| Limit used up | `USAGE_LIMIT_REACHED`, `ATTEMPT_LIMIT_REACHED` |
+| Somebody was faster | `SLOT_NOT_AVAILABLE`, `WORKSHOP_FULL`, `BATCH_NOT_OPEN` |
+| Checkout | `PLAN_NOT_PURCHASABLE`, `ALREADY_SUBSCRIBED`, `NOT_AN_UPGRADE`, `NOTHING_TO_RENEW`, `SUBSCRIPTION_SUSPENDED`, `COUPON_INVALID`, `COUPON_NOT_APPLICABLE`, `COUPON_EXHAUSTED`, `COUPON_ALREADY_USED`, `COUPON_MIN_AMOUNT` |
+| Payment | `INVALID_PAYMENT_SIGNATURE`, `PAYMENT_MISMATCH`, `CHECKOUT_EXPIRED`, `PAYMENTS_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR` |
+| Bookings | `CATEGORY_MISMATCH`, `AFTER_SUBSCRIPTION_END`, `TOO_LATE_TO_CANCEL` |
+| Problems | `SUBMISSION_RUNNING`, `PROBLEM_PUBLISHED`, `JUDGE_UNAVAILABLE` |
+| Requests | `ALREADY_REQUESTED`, `ALREADY_ADMIN`, `TOO_MANY_PENDING`, `ALREADY_DECIDED`, `BATCH_DETAILS_REQUIRED`, `AUTH_SERVICE_ERROR` |
+| General | `UNAUTHORIZED` (401), `FORBIDDEN` (403), `..._NOT_FOUND` (404), `ALREADY_EXISTS`, `CONCURRENT_MODIFICATION` (409), `VALIDATION_FAILED`, `MALFORMED_REQUEST` (400), 429 = too many requests |
+
+Every response has an `X-Request-Id` header. The same id is in the server log.
+
+## Data model
+
+Database `anobyt_data_service`. Indexes are created at startup.
+
+| Area | Collections |
+|---|---|
+| Website | `website_contents`, `announcements` |
+| Students | `student_profiles` (one per user id), `student_categories`, `learning_tracks`, `activities`, `notifications`, `user_requests` |
+| Plans | `plans`, `features`, `plan_features`, `coupons` |
+| Subscriptions | `subscriptions`, `entitlements`, `entitlement_usage` |
+| Payments | `payment_orders`, `payment_transactions`, `payment_webhook_events` |
+| Learning | `programs`, `courses`, `learning_resources`, `learning_progress`, `study_plans`, `batches`, `batch_members` |
+| Tests and problems | `mock_tests`, `test_questions`, `test_attempts`, `test_results`, `problems`, `problem_submissions` |
+| Projects | `projects`, `project_assignments`, `project_submissions`, `project_reviews` |
+| Mentoring | `mentors`, `interviews`, `interview_feedback`, `support_sessions`, `workshops`, `workshop_registrations`, `doubts`, `career_reviews` |
+| Files and log | `fs.files`, `fs.chunks`, `audit_logs` |
+
+Unique indexes protect what must exist only once, for example one running attempt per student and test, one usage counter per entitlement and period, and one transaction per payment.
+
+## Background jobs
+
+| Job | Interval |
+|---|---|
+| Judge submitted solutions | 1 second |
+| Submit tests whose time is over | 1 minute |
+| Complete paid but not activated orders | 2 minutes |
+| End expired subscriptions | 5 minutes |
+| Put interrupted submissions back into the queue | 5 minutes |
+| Session and workshop reminders | 15 minutes |
+| Expiry reminders (7 days and 1 day before) | 1 hour |
+| Close abandoned checkouts | 1 hour |
+
+Access never depends on a job: an expired subscription gives no access, even before the job has run.
+
+## Not included
+
+- **Automatic recurring payments.** Every period is bought by the student.
+- **Partial refunds**, GST invoices. The receipt is a payment confirmation, not a tax invoice.
+- **Generating certificates.** The feature exists in the plan comparison only.
+- **Video calls.** Sessions contain a link that an administrator enters.
+- **SMS and push notifications.**
+- **Running code and the terminal.** Those stay in `api.anobyt.in`.

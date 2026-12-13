@@ -1,0 +1,16 @@
+[
+  {"section": "HOME", "slug": "hero", "title": "Learn, prepare and grow with Anobyt", "status": "PUBLISHED", "sortOrder": 1,
+   "subtitle": "One platform for college students, school students, JEE aspirants and government exam aspirants.",
+   "data": {"primaryButton": {"label": "See pricing", "href": "/pricing"}, "secondaryButton": {"label": "Explore services", "href": "/services"}}},
+  {"section": "ABOUT", "slug": "about-anobyt", "title": "About Anobyt", "status": "PUBLISHED", "sortOrder": 1,
+   "body": "Anobyt is a learning, preparation, career development and mentorship platform for college students, Class 11 and 12 students, JEE aspirants and government examination aspirants."},
+  {"section": "SERVICES", "slug": "mock-tests", "title": "Mock tests and analytics", "status": "PUBLISHED", "sortOrder": 1, "body": "Timed tests with instant results, topic-wise analysis and weak-area detection."},
+  {"section": "SERVICES", "slug": "mock-interviews", "title": "Mock interviews", "status": "PUBLISHED", "sortOrder": 2, "body": "Technical, HR and exam-specific practice with written mentor feedback."},
+  {"section": "SERVICES", "slug": "industry-projects", "title": "Industry Project Lab", "status": "PUBLISHED", "sortOrder": 3, "body": "Guided projects with realistic requirements, milestones and reviews."},
+  {"section": "SERVICES", "slug": "career-studio", "title": "Resume and Career Studio", "status": "PUBLISHED", "sortOrder": 4, "body": "Resume, LinkedIn and GitHub reviews for college students."},
+  {"section": "SERVICES", "slug": "doubt-resolution", "title": "Doubt Resolution Hub", "status": "PUBLISHED", "sortOrder": 5, "body": "Ask academic or technical questions, follow their status and book one-to-one sessions."},
+  {"section": "SERVICES", "slug": "workshops", "title": "Workshops and expert sessions", "status": "PUBLISHED", "sortOrder": 6, "body": "Interview, project, time-management and exam-strategy workshops."},
+  {"section": "FAQ", "slug": "which-plans", "title": "Which plans are available?", "status": "PUBLISHED", "sortOrder": 1, "body": "Anobyt Starter (1 month), Anobyt Growth (6 months) and Anobyt Elite (12 months)."},
+  {"section": "FAQ", "slug": "upgrade-later", "title": "Can I upgrade later?", "status": "PUBLISHED", "sortOrder": 2, "body": "Yes. You can move to a higher plan at any time from your dashboard."},
+  {"section": "FAQ", "slug": "after-expiry", "title": "What happens when my subscription ends?", "status": "PUBLISHED", "sortOrder": 3, "body": "Your progress and completed work stay available. Premium features are available again after you renew."}
+]

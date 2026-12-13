@@ -1,0 +1,20 @@
+# Local: the service with its own MongoDB. Copy .env.example to .env first.
+#   docker compose up --build      -> http://localhost:8081/swagger-ui.html
+services:
+  mongo:
+    image: mongo:7
+    volumes:
+      - mongo-data:/data/db
+
+  data-service:
+    build: .
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mongo
+
+volumes:
+  mongo-data:

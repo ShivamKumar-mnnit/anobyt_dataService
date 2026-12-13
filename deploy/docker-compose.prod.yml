@@ -1,0 +1,30 @@
+# Production: runs on the Hostinger VPS next to auth-service and compiler-service.
+# Caddy (in ~/Anobyt-dataservice) terminates HTTPS for data.anobyt.in and proxies to anobyt-data-service:8081
+# over the shared Docker network, so no port is published on the host.
+#
+#   cd ~/anobyt_dataService && git pull
+#   docker compose -f deploy/docker-compose.prod.yml up -d --build
+name: anobyt-data-service
+
+services:
+  data-service:
+    build: ..
+    image: anobyt/data-service:latest
+    container_name: anobyt-data-service
+    env_file: ../.env
+    environment:
+      PORT: "8081"
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70"
+    mem_limit: 768m
+    restart: unless-stopped
+    networks:
+      - anobyt
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  anobyt:
+    external: true
+    name: anobyt-dataservice_default

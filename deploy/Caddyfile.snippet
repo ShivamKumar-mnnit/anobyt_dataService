@@ -1,0 +1,13 @@
+# Append to ~/Anobyt-dataservice/deploy/Caddyfile on the VPS.
+# Caddy gets/renews the HTTPS certificate for data.anobyt.in automatically (the DNS A record must exist first).
+data.anobyt.in {
+	encode gzip
+	reverse_proxy anobyt-data-service:8081
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+}
