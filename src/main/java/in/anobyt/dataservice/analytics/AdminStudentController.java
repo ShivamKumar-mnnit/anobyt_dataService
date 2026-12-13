@@ -11,6 +11,7 @@ import in.anobyt.dataservice.student.StudentProfile;
 import in.anobyt.dataservice.student.StudentService;
 import in.anobyt.dataservice.subscription.SubscriptionDtos.CurrentSubscription;
 import in.anobyt.dataservice.subscription.SubscriptionService;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,8 +49,10 @@ public class AdminStudentController {
                                   ActivityService.Streak streak, List<Activity> recentActivity) {
     }
 
+    @Operation(summary = "role=USER: students. role=ADMIN: administrators and super administrators. Without role: both")
     @GetMapping
     public PageResponse<StudentProfile> list(@RequestParam(required = false) String q, @RequestParam(required = false) String categoryCode,
+                                             @RequestParam(required = false) StudentProfile.Role role,
                                              @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         Query query = scope.limit(new Query(), "userId", null);
         if (q != null && !q.isBlank()) {
@@ -58,6 +61,13 @@ public class AdminStudentController {
         }
         if (categoryCode != null) {
             query.addCriteria(Criteria.where("categoryCode").is(categoryCode));
+        }
+        if (role == StudentProfile.Role.USER) {
+            query.addCriteria(Criteria.where("role").nin(StudentProfile.Role.ADMIN, StudentProfile.Role.SUPER_ADMIN));
+        } else if (role == StudentProfile.Role.ADMIN) {
+            query.addCriteria(Criteria.where("role").in(StudentProfile.Role.ADMIN, StudentProfile.Role.SUPER_ADMIN));
+        } else if (role != null) {
+            query.addCriteria(Criteria.where("role").is(role));
         }
         return PageResponse.find(mongo, query, StudentProfile.class, page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
     }

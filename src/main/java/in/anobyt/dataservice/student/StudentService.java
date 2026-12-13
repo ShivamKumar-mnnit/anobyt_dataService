@@ -7,6 +7,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,17 +22,26 @@ public class StudentService {
 
     /** The profile is created from the token claims the first time a signed-in user needs one. */
     public StudentProfile getOrCreate(AuthUser user) {
-        return find(user.id()).orElseGet(() -> {
-            StudentProfile profile = new StudentProfile();
-            profile.setUserId(user.id());
-            profile.setName(user.name());
-            profile.setEmail(user.email());
-            try {
-                return mongo.insert(profile);
-            } catch (DuplicateKeyException parallelRequest) {
-                return require(user.id());
-            }
-        });
+        StudentProfile.Role role = StudentProfile.Role.of(user);
+        StudentProfile found = find(user.id()).orElseGet(() -> create(user, role));
+        if (found.getRole() != role) {
+            mongo.updateFirst(Query.query(Criteria.where("userId").is(user.id())), new Update().set("role", role), StudentProfile.class);
+            return require(user.id());
+        }
+        return found;
+    }
+
+    private StudentProfile create(AuthUser user, StudentProfile.Role role) {
+        StudentProfile profile = new StudentProfile();
+        profile.setUserId(user.id());
+        profile.setRole(role);
+        profile.setName(user.name());
+        profile.setEmail(user.email());
+        try {
+            return mongo.insert(profile);
+        } catch (DuplicateKeyException parallelRequest) {
+            return require(user.id());
+        }
     }
 
     public Optional<StudentProfile> find(String userId) {

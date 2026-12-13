@@ -179,6 +179,34 @@ class AdminScopeTest extends ApiTest {
     }
 
     @Test
+    void studentsAndAdministratorsCanBeListedSeparately() {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        User learner = new User("Learner " + tag, "USER");
+        User staff = new User("Staff " + tag, "ADMIN");
+        User owner = new User("Owner " + tag, "SUPER_ADMIN");
+        get(learner, "/api/v1/announcements").expect(200);
+        get(staff, "/api/v1/admin/students").expect(200); // opening the admin area is enough
+        get(owner, "/api/v1/admin/students").expect(200);
+
+        String list = "/api/v1/admin/students?q=" + tag;
+        assertThat(ids(superAdmin, list, "name")).containsExactlyInAnyOrder(learner.name(), staff.name(), owner.name());
+        assertThat(ids(superAdmin, list + "&role=USER", "name")).containsExactly(learner.name());
+        assertThat(ids(superAdmin, list + "&role=ADMIN", "name")).containsExactlyInAnyOrder(staff.name(), owner.name());
+        assertThat(ids(superAdmin, list + "&role=ADMIN", "role")).containsExactlyInAnyOrder("ADMIN", "SUPER_ADMIN");
+        get(superAdmin, list + "&role=BOSS").expect(400);
+        assertThat(ids(first, list, "name")).isEmpty();
+
+        // The stored role follows the token
+        User promoted = new User(learner.id(), learner.name(), "ADMIN");
+        get(promoted, "/api/v1/admin/students").expect(200);
+        assertThat(ids(superAdmin, list + "&role=USER", "name")).isEmpty();
+        assertThat(get(promoted, "/api/v1/students/me").text("/role")).isEqualTo("ADMIN");
+        // and cannot be set by the account itself
+        put(staff, "/api/v1/students/me", body("name", staff.name(), "categoryCode", "JEE", "role", "SUPER_ADMIN"));
+        assertThat(get(staff, "/api/v1/students/me").text("/role")).isEqualTo("ADMIN");
+    }
+
+    @Test
     void announcementsCanGoToChosenStudents() {
         User chosen = studentWithProfile();
         User classmate = studentWithProfile();

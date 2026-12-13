@@ -64,9 +64,9 @@ public class AdminAnalyticsController {
         Instant monthAgo = now.minus(Duration.ofDays(30));
         Criteria active = of("userId").and("status").is(Subscription.Status.ACTIVE).and("startsAt").lte(now).and("endsAt").gt(now);
         Criteria booked = of("studentId").and("status").is(BookableSlot.Status.BOOKED).and("startsAt").gt(now);
-        return new Overview(mongo.count(Query.query(of("userId")), StudentProfile.class),
-                mongo.count(Query.query(of("userId").and("createdAt").gte(monthAgo)), StudentProfile.class),
-                countBy(of("userId"), "categoryCode", StudentProfile.class),
+        return new Overview(mongo.count(Query.query(StudentProfile.notStaff(of("userId"))), StudentProfile.class),
+                mongo.count(Query.query(StudentProfile.notStaff(of("userId")).and("createdAt").gte(monthAgo)), StudentProfile.class),
+                countBy(StudentProfile.notStaff(of("userId")), "categoryCode", StudentProfile.class),
                 mongo.count(Query.query(active), Subscription.class),
                 countBy(active, "planCode", Subscription.class),
                 mongo.count(Query.query(of("userId").and("createdAt").gte(monthAgo)), TestResult.class),

@@ -1,6 +1,7 @@
 package in.anobyt.dataservice.student;
 
 import in.anobyt.dataservice.common.BaseDocument;
+import in.anobyt.dataservice.security.AuthUser;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
@@ -9,6 +10,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.query.Criteria;
 
 import java.util.List;
 
@@ -21,6 +23,9 @@ public class StudentProfile extends BaseDocument {
     /** "sub" claim of the access token. */
     @Indexed(unique = true)
     private String userId;
+    /** Copied from the token at every visit, only to show and filter accounts. Access is always decided by the token. */
+    @Indexed
+    private Role role;
     private String name;
     @Indexed
     private String email;
@@ -35,6 +40,19 @@ public class StudentProfile extends BaseDocument {
     private String placementTarget;
     private Integer targetYear;
     private Links links;
+
+    public enum Role {
+        USER, ADMIN, SUPER_ADMIN;
+
+        static Role of(AuthUser user) {
+            return user.roles().contains("SUPER_ADMIN") ? SUPER_ADMIN : user.isAdmin() ? ADMIN : USER;
+        }
+    }
+
+    /** Accounts without administrator rights, also those stored before the role was. */
+    public static Criteria notStaff(Criteria criteria) {
+        return criteria.and("role").nin(Role.ADMIN, Role.SUPER_ADMIN);
+    }
 
     public record Education(@Size(max = 150) String institution, @Size(max = 100) String degree,
                             @Size(max = 100) String branch, @Min(1990) @Max(2100) Integer graduationYear,
