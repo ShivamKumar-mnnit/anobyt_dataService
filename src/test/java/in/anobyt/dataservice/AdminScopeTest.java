@@ -138,6 +138,77 @@ class AdminScopeTest extends ApiTest {
     }
 
     @Test
+    void announcementsGoToABatch() {
+        User mine = studentWithProfile();
+        User other = studentWithProfile();
+        String batch = batch(first, mine);
+        String path = "/api/v1/admin/announcements";
+        post(first, path, body("title", "T", "message", "m", "status", "PUBLISHED")).error(400, "BATCH_REQUIRED");
+        post(second, path, body("title", "T", "message", "m", "status", "PUBLISHED", "batchId", batch)).error(400, "UNKNOWN_BATCH");
+        String id = post(first, path, body("title", "Batch news", "message", "m", "status", "PUBLISHED", "batchId", batch)).expect(201).text("/id");
+        post(first, path, body("title", "Batch draft", "message", "m", "batchId", batch)).expect(201);
+        post(superAdmin, path, body("title", "News for all", "message", "m", "status", "PUBLISHED")).expect(201);
+
+        JsonNode seen = get(mine, "/api/v1/announcements").expect(200).body();
+        assertThat(texts(seen, "title")).contains("Batch news", "News for all").doesNotContain("Batch draft");
+        assertThat(texts(seen, "batchName")).contains("Group");
+        assertThat(texts(get(other, "/api/v1/announcements").body(), "title")).contains("News for all").doesNotContain("Batch news");
+        assertThat(get(null, "/api/v1/content/announcements").expect(200).body().toString()).contains("News for all").doesNotContain("Batch news");
+        get(null, "/api/v1/announcements").expect(401);
+
+        assertThat(ids(first, path, "title")).containsExactlyInAnyOrder("Batch news", "Batch draft");
+        assertThat(ids(second, path, "title")).isEmpty();
+        delete(second, path + "/" + id).expect(404);
+        put(first, path + "/" + id, body("title", "T", "message", "m", "status", "PUBLISHED")).error(400, "BATCH_REQUIRED");
+        delete(first, path + "/" + id).expect(204);
+    }
+
+    @Test
+    void studentsAppearInTheListAsSoonAsTheyUseTheSite() {
+        User joined = student();
+        String batch = batch(first);
+        String code = post(first, BATCHES + "/" + batch + "/join-link", null).text("/joinCode");
+        post(joined, "/api/v1/batches/join/" + code, null).expect(200);
+        assertThat(ids(first, "/api/v1/admin/students", "name")).containsExactly(joined.name());
+
+        User visitor = student();
+        get(visitor, "/api/v1/announcements").expect(200);
+        String search = "/api/v1/admin/students?q=" + visitor.name().replace(" ", "%20");
+        assertThat(ids(superAdmin, search, "name")).containsExactly(visitor.name());
+        assertThat(ids(first, search, "name")).isEmpty();
+    }
+
+    @Test
+    void announcementsCanGoToChosenStudents() {
+        User chosen = studentWithProfile();
+        User classmate = studentWithProfile();
+        User outsider = studentWithProfile();
+        String batch = batch(first, chosen, classmate);
+        String path = "/api/v1/admin/announcements";
+        String chosenId = get(chosen, "/api/v1/students/me").text("/userId");
+        String outsiderId = get(outsider, "/api/v1/students/me").text("/userId");
+        Map<String, Object> toOne = body("title", "Only one", "message", "m", "status", "PUBLISHED", "batchId", batch, "studentIds", List.of(chosenId));
+        String id = post(first, path, toOne).expect(201).text("/id");
+        post(first, path, body("title", "T", "message", "m", "batchId", batch, "studentIds", List.of(chosenId, outsiderId))).error(400, "UNKNOWN_STUDENT");
+        post(first, path, body("title", "T", "message", "m", "studentIds", List.of(chosenId))).error(400, "BATCH_REQUIRED");
+        post(superAdmin, path, body("title", "T", "message", "m", "studentIds", List.of("nobody"))).error(400, "UNKNOWN_STUDENT");
+        post(superAdmin, path, body("title", "Picked by super", "message", "m", "status", "PUBLISHED", "studentIds", List.of(chosenId, outsiderId))).expect(201);
+
+        JsonNode seen = get(chosen, "/api/v1/announcements").expect(200).body();
+        assertThat(texts(seen, "title")).contains("Only one", "Picked by super");
+        assertThat(seen.toString()).doesNotContain(outsiderId);
+        assertThat(texts(get(classmate, "/api/v1/announcements").body(), "title")).doesNotContain("Only one", "Picked by super");
+        assertThat(texts(get(outsider, "/api/v1/announcements").body(), "title")).contains("Picked by super").doesNotContain("Only one");
+        assertThat(get(null, "/api/v1/content/announcements").body().toString()).doesNotContain("Only one", "Picked by super");
+        assertThat(ids(first, path, "title")).containsExactly("Only one");
+
+        // Leaving the batch ends access
+        delete(first, BATCHES + "/" + batch + "/members/" + chosenId).expect(204);
+        assertThat(texts(get(chosen, "/api/v1/announcements").body(), "title")).doesNotContain("Only one");
+        delete(first, path + "/" + id).expect(204);
+    }
+
+    @Test
     void problemsAreReviewedByTheAdministratorOfTheBatch() {
         User mine = studentWithProfile();
         User classmate = studentWithProfile();

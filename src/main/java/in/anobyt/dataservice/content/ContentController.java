@@ -55,9 +55,10 @@ public class ContentController {
         return blog;
     }
 
+    /** Announcements for everybody. Those for a batch or for chosen students are at /api/v1/announcements. */
     @GetMapping("/announcements")
     public List<Announcement> announcements(@RequestParam(required = false) String category) {
-        Query query = published(new Criteria().orOperator(Criteria.where("categoryCodes").size(0),
+        Query query = published(Criteria.where("batchId").is(null), forAllStudents(), new Criteria().orOperator(Criteria.where("categoryCodes").size(0),
                 Criteria.where("categoryCodes").exists(false),
                 category == null ? Criteria.where("categoryCodes").exists(true) : Criteria.where("categoryCodes").is(category)));
         return mongo.find(query.with(Sort.by(Sort.Order.desc("pinned"), Sort.Order.desc("createdAt"))).limit(50), Announcement.class);
@@ -76,7 +77,12 @@ public class ContentController {
                 WebsiteContent.class);
     }
 
-    private static Query published(Criteria... more) {
+    /** No single students chosen. */
+    static Criteria forAllStudents() {
+        return Criteria.where("studentIds.0").exists(false);
+    }
+
+    static Query published(Criteria... more) {
         Instant now = Instant.now();
         List<Criteria> all = new ArrayList<>(List.of(
                 Criteria.where("status").is(PublishStatus.PUBLISHED),

@@ -45,7 +45,8 @@ public class ApplicationConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(adminAuditInterceptor).addPathPatterns("/api/v1/admin/**");
-        registry.addInterceptor(batchInviteInterceptor).addPathPatterns("/api/v1/batches/**", "/api/v1/problems/**", "/api/v1/students/me/**");
+        registry.addInterceptor(batchInviteInterceptor).addPathPatterns("/api/v1/batches/**", "/api/v1/problems/**", "/api/v1/announcements",
+                "/api/v1/students/me/**");
     }
 
     @Bean

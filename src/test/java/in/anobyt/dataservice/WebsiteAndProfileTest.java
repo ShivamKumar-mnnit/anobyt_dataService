@@ -30,8 +30,8 @@ class WebsiteAndProfileTest extends ApiTest {
 
     @Test
     void announcementsCanTargetACategory() {
-        post(admin, "/api/v1/admin/announcements", body("title", "Everyone", "message", "m", "status", "PUBLISHED")).expect(201);
-        post(admin, "/api/v1/admin/announcements", body("title", "Only JEE", "message", "m", "status", "PUBLISHED", "categoryCodes", List.of("JEE"))).expect(201);
+        post(superAdmin, "/api/v1/admin/announcements", body("title", "Everyone", "message", "m", "status", "PUBLISHED")).expect(201);
+        post(superAdmin, "/api/v1/admin/announcements", body("title", "Only JEE", "message", "m", "status", "PUBLISHED", "categoryCodes", List.of("JEE"))).expect(201);
         assertThat(texts(get(null, "/api/v1/content/announcements?category=COLLEGE").body(), "title")).contains("Everyone").doesNotContain("Only JEE");
         assertThat(texts(get(null, "/api/v1/content/announcements?category=JEE").body(), "title")).contains("Everyone", "Only JEE");
     }
