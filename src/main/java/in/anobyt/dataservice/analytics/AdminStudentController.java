@@ -49,7 +49,7 @@ public class AdminStudentController {
                                   ActivityService.Streak streak, List<Activity> recentActivity) {
     }
 
-    @Operation(summary = "role=USER: students. role=ADMIN: administrators and super administrators. Without role: both")
+    @Operation(summary = "role=USER: students, role=ADMIN: administrators, role=SUPER_ADMIN: super administrators. Without role: everybody")
     @GetMapping
     public PageResponse<StudentProfile> list(@RequestParam(required = false) String q, @RequestParam(required = false) String categoryCode,
                                              @RequestParam(required = false) StudentProfile.Role role,
@@ -64,8 +64,6 @@ public class AdminStudentController {
         }
         if (role == StudentProfile.Role.USER) {
             query.addCriteria(Criteria.where("role").nin(StudentProfile.Role.ADMIN, StudentProfile.Role.SUPER_ADMIN));
-        } else if (role == StudentProfile.Role.ADMIN) {
-            query.addCriteria(Criteria.where("role").in(StudentProfile.Role.ADMIN, StudentProfile.Role.SUPER_ADMIN));
         } else if (role != null) {
             query.addCriteria(Criteria.where("role").is(role));
         }

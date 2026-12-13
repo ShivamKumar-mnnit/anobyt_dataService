@@ -31,6 +31,12 @@ public class StudentService {
         return found;
     }
 
+    /** The auth service gave this account administrator rights. */
+    public void becameAdmin(String userId) {
+        mongo.updateFirst(Query.query(Criteria.where("userId").is(userId)), new Update().set("role", StudentProfile.Role.ADMIN),
+                StudentProfile.class);
+    }
+
     private StudentProfile create(AuthUser user, StudentProfile.Role role) {
         StudentProfile profile = new StudentProfile();
         profile.setUserId(user.id());

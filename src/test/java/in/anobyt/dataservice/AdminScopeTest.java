@@ -1,8 +1,13 @@
 package in.anobyt.dataservice;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import in.anobyt.dataservice.student.StoredRoles;
+import in.anobyt.dataservice.student.StudentProfile;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,6 +22,8 @@ class AdminScopeTest extends ApiTest {
     private static final String BATCHES = "/api/v1/admin/batches";
     private static final String PROBLEMS = "/api/v1/admin/problems";
 
+    @Autowired
+    private StoredRoles storedRoles;
     private final User first = newAdmin();
     private final User second = newAdmin();
 
@@ -191,8 +198,8 @@ class AdminScopeTest extends ApiTest {
         String list = "/api/v1/admin/students?q=" + tag;
         assertThat(ids(superAdmin, list, "name")).containsExactlyInAnyOrder(learner.name(), staff.name(), owner.name());
         assertThat(ids(superAdmin, list + "&role=USER", "name")).containsExactly(learner.name());
-        assertThat(ids(superAdmin, list + "&role=ADMIN", "name")).containsExactlyInAnyOrder(staff.name(), owner.name());
-        assertThat(ids(superAdmin, list + "&role=ADMIN", "role")).containsExactlyInAnyOrder("ADMIN", "SUPER_ADMIN");
+        assertThat(ids(superAdmin, list + "&role=ADMIN", "name")).containsExactly(staff.name());
+        assertThat(ids(superAdmin, list + "&role=SUPER_ADMIN", "name")).containsExactly(owner.name());
         get(superAdmin, list + "&role=BOSS").expect(400);
         assertThat(ids(first, list, "name")).isEmpty();
 
@@ -204,6 +211,22 @@ class AdminScopeTest extends ApiTest {
         // and cannot be set by the account itself
         put(staff, "/api/v1/students/me", body("name", staff.name(), "categoryCode", "JEE", "role", "SUPER_ADMIN"));
         assertThat(get(staff, "/api/v1/students/me").text("/role")).isEqualTo("ADMIN");
+    }
+
+    @Test
+    void administratorsFromBeforeTheRoleWasStoredAreMarked() {
+        String tag = UUID.randomUUID().toString().substring(0, 8);
+        User staff = new User("Old staff " + tag, "ADMIN");
+        User learner = new User("Old learner " + tag, "USER");
+        batch(staff);
+        get(learner, "/api/v1/announcements").expect(200);
+        mongo.updateMulti(new Query(), new Update().unset("role"), StudentProfile.class);
+        String list = "/api/v1/admin/students?q=" + tag;
+        assertThat(ids(superAdmin, list + "&role=ADMIN", "name")).isEmpty();
+
+        storedRoles.run(null);
+        assertThat(ids(superAdmin, list + "&role=ADMIN", "name")).containsExactly(staff.name());
+        assertThat(ids(superAdmin, list + "&role=USER", "name")).containsExactly(learner.name());
     }
 
     @Test

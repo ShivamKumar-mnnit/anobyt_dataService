@@ -14,6 +14,7 @@ import in.anobyt.dataservice.notifications.NotificationType;
 import in.anobyt.dataservice.requests.UserRequest.Status;
 import in.anobyt.dataservice.security.AuthUser;
 import in.anobyt.dataservice.student.ReferenceDataService;
+import in.anobyt.dataservice.student.StudentService;
 import in.anobyt.dataservice.subscription.Subscription;
 import in.anobyt.dataservice.subscription.SubscriptionService;
 import jakarta.validation.Valid;
@@ -47,6 +48,7 @@ public class RequestService {
     private final AppProperties props;
     private final SubscriptionService subscriptions;
     private final AuthServiceClient authService;
+    private final StudentService students;
     private final AuditService auditService;
 
     /** {@code batch} is required for BATCH_CREATION and ignored otherwise. */
@@ -164,6 +166,7 @@ public class RequestService {
             }
             case ADMIN_ACCESS -> {
                 authService.makeAdmin(request.getUserId(), adminToken);
+                students.becameAdmin(request.getUserId());
                 auditService.record("ADMIN_ROLE_GRANTED", Map.of("userId", request.getUserId(), "requestId", request.getId()));
                 return request;
             }

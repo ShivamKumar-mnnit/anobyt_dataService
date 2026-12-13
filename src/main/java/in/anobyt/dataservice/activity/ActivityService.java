@@ -61,7 +61,7 @@ public class ActivityService {
         if (type != null) {
             query.addCriteria(Criteria.where("type").is(type));
         }
-        return PageResponse.find(mongo, query, Activity.class, page, size, Sort.by(Sort.Direction.DESC, "at"));
+        return PageResponse.find(mongo, query, Activity.class, page, size, Sort.by(Sort.Direction.DESC, "at", "id"));
     }
 
     /** Activities per day, for a contribution-style calendar. Days without activity are omitted. */
