@@ -130,7 +130,11 @@ If the server stops between payment and activation, a job completes the activati
 - **Coding problems:** submissions are queued and judged one after another in the compiler service; judging stops at the first failed test case. The compiler allows about 20 runs a minute per key, so under load results take longer. A student can have one submission running.
 - **Problems added by students** are visible to others after an administrator published them. One to ten test cases; they stay hidden, `examples` are shown.
 - **Who sees a problem:** always signed-in users only. Problems without `batchId` (added by a super admin, or by students and published) are for everybody; problems with `batchId` only for members of that batch, others get 404. An `ADMIN` can add problems for a batch only.
-- **Batch members:** students join `OPEN` batches by themselves. For a private batch set `status: CLOSED` and add students with `POST /admin/batches/{id}/members`.
+- **Batch members:** students join `OPEN` batches by themselves. For a private batch set `status: CLOSED` and use one of these under `/admin/batches/{id}`:
+  - `POST /join-link`: everybody with the link can join after login. Repeating it replaces the link.
+  - `POST /members/emails`: adds people who already have a student profile; the others are listed in the answer.
+  - `POST /members/import`: .xlsx or .csv. People without a profile get an invite that holds a seat and turns into a membership when they sign in with that email (the auth service verifies addresses).
+  - `POST /members` with a `userId`.
 - **LeetCode link, editorial, bookmark, note, done:** `leetcodeUrl` and `editorial` (text) are optional. Bookmark, note and done belong to one user and are never shown to others.
 - **Sessions:** one student per slot. Free cancellation until 6 hours before. The slot must be within the subscription period.
 - **Workshops:** `FREE`, `STANDARD` or `ADVANCED`. Seats cannot be overbooked.
@@ -202,6 +206,7 @@ Decide by `error`; show `message`. `VALIDATION_FAILED` also has `fieldErrors`: `
 | Show the pricing page | `NO_ACTIVE_SUBSCRIPTION`, `FEATURE_NOT_INCLUDED`, `PAID_PLAN_REQUIRED` |
 | Limit used up | `USAGE_LIMIT_REACHED`, `ATTEMPT_LIMIT_REACHED` |
 | Somebody was faster | `SLOT_NOT_AVAILABLE`, `WORKSHOP_FULL`, `BATCH_NOT_OPEN` |
+| Batches | `ALREADY_MEMBER`, `JOIN_LINK_INVALID`, `STUDENT_NOT_FOUND`, `NO_EMAILS`, `TOO_MANY_EMAILS`, `INVITE_NOT_FOUND` |
 | Checkout | `PLAN_NOT_PURCHASABLE`, `ALREADY_SUBSCRIBED`, `NOT_AN_UPGRADE`, `NOTHING_TO_RENEW`, `SUBSCRIPTION_SUSPENDED`, `COUPON_INVALID`, `COUPON_NOT_APPLICABLE`, `COUPON_EXHAUSTED`, `COUPON_ALREADY_USED`, `COUPON_MIN_AMOUNT` |
 | Government jobs | `LINK_NOT_AVAILABLE`, `UNTRUSTED_LINK`, `IMPORT_RUNNING`, `INVALID_IMPORT_KEY` |
 | Payment | `INVALID_PAYMENT_SIGNATURE`, `PAYMENT_MISMATCH`, `CHECKOUT_EXPIRED`, `PAYMENTS_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR` |
@@ -223,7 +228,7 @@ Database `anobyt_data_service`. Indexes are created at startup.
 | Plans | `plans`, `features`, `plan_features`, `coupons` |
 | Subscriptions | `subscriptions`, `entitlements`, `entitlement_usage` |
 | Payments | `payment_orders`, `payment_transactions`, `payment_webhook_events` |
-| Learning | `programs`, `courses`, `learning_resources`, `learning_progress`, `study_plans`, `batches`, `batch_members` |
+| Learning | `programs`, `courses`, `learning_resources`, `learning_progress`, `study_plans`, `batches`, `batch_members`, `batch_invites` |
 | Tests and problems | `mock_tests`, `test_questions`, `test_attempts`, `test_results`, `problems`, `problem_submissions`, `problem_marks` |
 | Projects | `projects`, `project_assignments`, `project_submissions`, `project_reviews` |
 | Mentoring | `mentors`, `interviews`, `interview_feedback`, `support_sessions`, `workshops`, `workshop_registrations`, `doubts`, `career_reviews` |

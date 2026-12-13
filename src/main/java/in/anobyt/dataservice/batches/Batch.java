@@ -39,8 +39,13 @@ public class Batch extends BaseDocument {
     @NotNull
     private Status status = Status.OPEN;
 
+    /** Includes the seats held by invites. */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private int memberCount;
+    /** Secret part of the join link; everybody who has it can join. Empty: no link. Only administrators see it. */
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    @Indexed(unique = true, sparse = true)
+    private String joinCode;
     /** The student who asked for this batch. */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String requestedBy;

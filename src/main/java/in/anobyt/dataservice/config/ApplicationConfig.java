@@ -3,6 +3,7 @@ package in.anobyt.dataservice.config;
 import in.anobyt.dataservice.security.AuthUser;
 import in.anobyt.dataservice.security.AuthUserArgumentResolver;
 import in.anobyt.dataservice.audit.AdminAuditInterceptor;
+import in.anobyt.dataservice.batches.BatchInviteInterceptor;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
@@ -34,6 +35,7 @@ public class ApplicationConfig implements WebMvcConfigurer {
     }
 
     private final AdminAuditInterceptor adminAuditInterceptor;
+    private final BatchInviteInterceptor batchInviteInterceptor;
 
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
@@ -43,6 +45,7 @@ public class ApplicationConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(adminAuditInterceptor).addPathPatterns("/api/v1/admin/**");
+        registry.addInterceptor(batchInviteInterceptor).addPathPatterns("/api/v1/batches/**", "/api/v1/problems/**", "/api/v1/students/me/**");
     }
 
     @Bean

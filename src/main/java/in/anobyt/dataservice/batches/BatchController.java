@@ -2,6 +2,7 @@ package in.anobyt.dataservice.batches;
 
 import in.anobyt.dataservice.common.PageResponse;
 import in.anobyt.dataservice.security.AuthUser;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -37,6 +38,18 @@ public class BatchController {
     @GetMapping("/{id}")
     public BatchService.BatchView get(AuthUser user, @PathVariable String id) {
         return service.get(user.id(), id);
+    }
+
+    @Operation(summary = "The batch behind a join link")
+    @GetMapping("/join/{code}")
+    public BatchService.BatchView byCode(AuthUser user, @PathVariable String code) {
+        return service.byCode(user.id(), code);
+    }
+
+    @Operation(summary = "Join with the link of an administrator. Also possible while the batch is CLOSED")
+    @PostMapping("/join/{code}")
+    public BatchService.BatchView joinByCode(AuthUser user, @PathVariable String code) {
+        return service.joinByCode(user, code);
     }
 
     @PostMapping("/{id}/join")

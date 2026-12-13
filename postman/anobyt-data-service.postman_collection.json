@@ -340,6 +340,11 @@
    "key": "governmentResultId",
    "value": "",
    "type": "string"
+  },
+  {
+   "key": "joinCode",
+   "value": "",
+   "type": "string"
   }
  ],
  "event": [
@@ -14267,6 +14272,342 @@
         "type": "text/javascript",
         "exec": [
          "pm.test(\"status 204\", () => pm.expect(pm.response.code).to.eql(204));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-create-or-replace-the-join-link",
+     "name": "Admin: create or replace the join link",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/batches/{{batchId}}/join-link",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "batches",
+        "{{batchId}}",
+        "join-link"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Answers joinCode and path. The old link stops working."
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));",
+         "if (pm.response.code === 200) pm.collectionVariables.set(\"joinCode\", pm.response.json().joinCode);"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-batch-behind-a-join-link",
+     "name": "Batch behind a join link",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/batches/join/{{joinCode}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "batches",
+        "join",
+        "{{joinCode}}"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-join-with-the-link",
+     "name": "Join with the link",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/batches/join/{{joinCode}}",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "batches",
+        "join",
+        "{{joinCode}}"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{studentToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-remove-the-join-link",
+     "name": "Admin: remove the join link",
+     "request": {
+      "method": "DELETE",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/batches/{{batchId}}/join-link",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "batches",
+        "{{batchId}}",
+        "join-link"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 204\", () => pm.expect(pm.response.code).to.eql(204));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-add-by-emails",
+     "name": "Admin: add by emails",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/batches/{{batchId}}/members/emails",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "batches",
+        "{{batchId}}",
+        "members",
+        "emails"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Only people who are already on the platform are added.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"emails\": [\n    \"a@example.com\",\n    \"b@example.com\"\n  ]\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-add-by-excel-or-csv",
+     "name": "Admin: add by Excel or CSV",
+     "request": {
+      "method": "POST",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/batches/{{batchId}}/members/import",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "batches",
+        "{{batchId}}",
+        "members",
+        "import"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      },
+      "description": "Choose an .xlsx or .csv file. People without an account become members when they sign in.",
+      "body": {
+       "mode": "formdata",
+       "formdata": [
+        {
+         "key": "file",
+         "type": "file",
+         "src": []
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "id": "problems-admin-imported-emails-not-signed-in-yet",
+     "name": "Admin: imported emails not signed in yet",
+     "request": {
+      "method": "GET",
+      "header": [],
+      "url": {
+       "raw": "{{baseUrl}}/api/v1/admin/batches/{{batchId}}/invites",
+       "host": [
+        "{{baseUrl}}"
+       ],
+       "path": [
+        "api",
+        "v1",
+        "admin",
+        "batches",
+        "{{batchId}}",
+        "invites"
+       ]
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{adminToken}}",
+         "type": "string"
+        }
+       ]
+      }
+     },
+     "response": [],
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test(\"status 200\", () => pm.expect(pm.response.code).to.eql(200));"
         ]
        }
       }

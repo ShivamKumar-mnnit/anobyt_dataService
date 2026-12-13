@@ -8,20 +8,27 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 
@@ -35,6 +42,13 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     private final BatchService batches;
 
     public record MemberRequest(@NotBlank String userId) {
+    }
+
+    public record EmailsRequest(@NotEmpty @Size(max = 1000) List<@NotNull String> emails) {
+    }
+
+    /** The frontend puts its own address in front of {@code path}. */
+    public record JoinLink(String joinCode, String path) {
     }
 
     public AdminBatchController(MongoTemplate mongo, ReferenceDataService referenceData, MentorService mentors, BatchService batches) {
@@ -55,6 +69,43 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     public List<BatchMember> addMember(@PathVariable String id, @Valid @RequestBody MemberRequest request) {
         batches.addStudent(request.userId(), id);
         return members(id);
+    }
+
+    @Operation(summary = "Add students by email. Only people who already use the platform are added; the others are listed in the answer")
+    @PostMapping("/{id}/members/emails")
+    public BatchService.AddResult addByEmail(@PathVariable String id, @Valid @RequestBody EmailsRequest request) {
+        return batches.addEmails(id, request.emails(), false);
+    }
+
+    @Operation(summary = "Add all emails of an .xlsx or .csv file. People who are not on the platform yet become members when they sign up")
+    @PostMapping(path = "/{id}/members/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public BatchService.AddResult importFile(@PathVariable String id, @RequestPart("file") MultipartFile file) throws IOException {
+        return batches.addEmails(id, EmailList.read(file.getBytes()), true);
+    }
+
+    @Operation(summary = "Imported emails whose owners have not signed in yet")
+    @GetMapping("/{id}/invites")
+    public List<BatchInvite> invites(@PathVariable String id) {
+        return batches.invites(id);
+    }
+
+    @DeleteMapping("/{id}/invites/{inviteId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeInvite(@PathVariable String id, @PathVariable String inviteId) {
+        batches.removeInvite(id, inviteId);
+    }
+
+    @Operation(summary = "Create the join link. Repeating it replaces the link; the old one stops working")
+    @PostMapping("/{id}/join-link")
+    public JoinLink createJoinLink(@PathVariable String id) {
+        String code = batches.newJoinCode(id).getJoinCode();
+        return new JoinLink(code, "/join-batch/" + code);
+    }
+
+    @DeleteMapping("/{id}/join-link")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeJoinLink(@PathVariable String id) {
+        batches.removeJoinCode(id);
     }
 
     @DeleteMapping("/{id}/members/{userId}")
@@ -90,13 +141,15 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     @Override
     protected void carryOver(Batch existing, Batch incoming) {
         incoming.setMemberCount(existing.getMemberCount());
+        incoming.setJoinCode(existing.getJoinCode());
         incoming.setRequestedBy(existing.getRequestedBy());
         incoming.setRequestId(existing.getRequestId());
     }
 
     @Override
     protected void checkDelete(Batch existing) {
-        if (mongo.exists(Query.query(Criteria.where("batchId").is(existing.getId())), BatchMember.class)) {
+        Query ofBatch = Query.query(Criteria.where("batchId").is(existing.getId()));
+        if (mongo.exists(ofBatch, BatchMember.class) || mongo.exists(ofBatch, BatchInvite.class)) {
             throw ApiException.conflict("IN_USE", "This batch has members. Set status=CANCELLED instead");
         }
     }
