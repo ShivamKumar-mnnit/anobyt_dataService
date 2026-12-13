@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.workshops;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.common.AdminCrudController;
 import in.anobyt.dataservice.exception.ApiException;
 import in.anobyt.dataservice.mentors.MentorService;
@@ -30,26 +31,29 @@ public class AdminWorkshopController extends AdminCrudController<Workshop> {
     private final ReferenceDataService referenceData;
     private final MentorService mentors;
     private final WorkshopService service;
+    private final AdminScope scope;
 
     public record AttendanceUpdate(boolean attended) {
     }
 
-    public AdminWorkshopController(MongoTemplate mongo, ReferenceDataService referenceData, MentorService mentors, WorkshopService service) {
+    public AdminWorkshopController(MongoTemplate mongo, ReferenceDataService referenceData, MentorService mentors, WorkshopService service,
+                                   AdminScope scope) {
         super(mongo, Workshop.class);
         this.referenceData = referenceData;
         this.mentors = mentors;
         this.service = service;
+        this.scope = scope;
     }
 
     @GetMapping("/{id}/registrations")
     public List<WorkshopRegistration> registrations(@PathVariable String id) {
-        return mongo.find(Query.query(Criteria.where("workshopId").is(id)).with(Sort.by("studentName")), WorkshopRegistration.class);
+        return mongo.find(scope.limit(Query.query(Criteria.where("workshopId").is(id)), "userId", null).with(Sort.by("studentName")), WorkshopRegistration.class);
     }
 
     @PutMapping("/{id}/registrations/{registrationId}/attendance")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void attendance(@PathVariable String id, @PathVariable String registrationId, @RequestBody AttendanceUpdate update) {
-        long matched = mongo.updateFirst(Query.query(Criteria.where("id").is(registrationId).and("workshopId").is(id)),
+        long matched = mongo.updateFirst(scope.limit(Query.query(Criteria.where("id").is(registrationId).and("workshopId").is(id)), "userId", null),
                 new Update().set("attended", update.attended()), WorkshopRegistration.class).getMatchedCount();
         if (matched == 0) {
             throw ApiException.notFound("NOT_FOUND", "Registration not found");

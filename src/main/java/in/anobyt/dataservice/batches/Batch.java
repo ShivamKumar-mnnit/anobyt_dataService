@@ -1,5 +1,8 @@
 package in.anobyt.dataservice.batches;
 
+import java.util.Locale;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Size;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import in.anobyt.dataservice.common.BaseDocument;
 import jakarta.validation.constraints.Max;
@@ -42,6 +45,11 @@ public class Batch extends BaseDocument {
     /** Includes the seats held by invites. */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private int memberCount;
+    /** The administrator of this batch, by email address. Only a super administrator can change it. Empty: super administrators only. */
+    @Email
+    @Size(max = 254)
+    @Indexed
+    private String adminEmail;
     /** Secret part of the join link; everybody who has it can join. Empty: no link. Only administrators see it. */
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Indexed(unique = true, sparse = true)
@@ -52,6 +60,10 @@ public class Batch extends BaseDocument {
     @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     @Indexed(unique = true, sparse = true)
     private String requestId;
+
+    public void setAdminEmail(String adminEmail) {
+        this.adminEmail = adminEmail == null || adminEmail.isBlank() ? null : adminEmail.strip().toLowerCase(Locale.ROOT);
+    }
 
     public enum Status {
         OPEN, CLOSED, COMPLETED, CANCELLED

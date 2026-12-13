@@ -75,7 +75,7 @@ class ServicesTest extends ApiTest {
         String soon = slot("support-sessions", "DOUBT_SOLVING", mentor, Duration.ofHours(2), List.of());
         post(student, "/api/v1/support/sessions/book", body("slotId", soon)).expect(201);
         post(student, "/api/v1/support/sessions/" + soon + "/cancel", null).error(409, "TOO_LATE_TO_CANCEL");
-        post(admin, "/api/v1/admin/support-sessions/" + soon + "/cancel", null).expect(200);
+        post(superAdmin, "/api/v1/admin/support-sessions/" + soon + "/cancel", null).expect(200);
         assertThat(get(student, "/api/v1/entitlements/check/ONE_TO_ONE_SESSIONS").body().path("allowed").asBoolean()).isTrue();
         String tooFar = slot("support-sessions", "DOUBT_SOLVING", mentor, Duration.ofDays(60), List.of());
         post(student, "/api/v1/support/sessions/book", body("slotId", tooFar)).error(403, "AFTER_SUBSCRIPTION_END");
@@ -208,7 +208,7 @@ class ServicesTest extends ApiTest {
         String id = post(author, "/api/v1/problems", problem).expect(201).text("/id");
         String path = "/api/v1/problems/" + id;
         put(reader, path + "/bookmark", null).error(404, "PROBLEM_NOT_FOUND");
-        put(admin, "/api/v1/admin/problems/" + id + "/status", body("status", "PUBLISHED")).expect(200);
+        put(superAdmin, "/api/v1/admin/problems/" + id + "/status", body("status", "PUBLISHED")).expect(200);
 
         var view = get(reader, path).expect(200).body();
         assertThat(view.path("leetcodeUrl").asText()).isEqualTo("https://leetcode.com/problems/two-sum/");
@@ -292,7 +292,7 @@ class ServicesTest extends ApiTest {
         assertThat(added.text("/status")).isEqualTo("PENDING_REVIEW");
         User solver = student();
         get(solver, "/api/v1/problems/" + id).error(404, "PROBLEM_NOT_FOUND");
-        put(admin, "/api/v1/admin/problems/" + id + "/status", body("status", "PUBLISHED")).expect(200);
+        put(superAdmin, "/api/v1/admin/problems/" + id + "/status", body("status", "PUBLISHED")).expect(200);
         assertThat(get(solver, "/api/v1/problems/" + id).expect(200).body().toString()).doesNotContain("hidden-1");
         put(author, "/api/v1/problems/" + id, problem).error(409, "PROBLEM_PUBLISHED");
 
@@ -321,7 +321,7 @@ class ServicesTest extends ApiTest {
         post(student, "/api/v1/requests", body("type", "BATCH_CREATION", "title", "JEE evening batch")).error(400, "BATCH_DETAILS_REQUIRED");
         Map<String, Object> batch = body("name", "JEE evening", "categoryCode", "JEE", "startDate", LocalDate.now().plusDays(7), "capacity", 2);
         String id = post(student, "/api/v1/requests", body("type", "BATCH_CREATION", "title", "JEE evening batch", "batch", batch)).expect(201).text("/id");
-        assertThat(get(admin, "/api/v1/admin/requests?status=PENDING&size=100").expect(200).body().toString()).contains(id);
+        assertThat(get(superAdmin, "/api/v1/admin/requests?status=PENDING&size=100").expect(200).body().toString()).contains(id);
         post(admin, "/api/v1/admin/requests/" + id + "/approve", null).error(403, "FORBIDDEN");
         Response approved = post(superAdmin, "/api/v1/admin/requests/" + id + "/approve", body("response", "Go ahead")).expect(200);
         post(superAdmin, "/api/v1/admin/requests/" + id + "/reject", null).error(409, "ALREADY_DECIDED");
@@ -362,11 +362,11 @@ class ServicesTest extends ApiTest {
         get(student(), "/api/v1/students/me/dashboard").expect(200);
         assertThat(get(student, "/api/v1/activities/me/calendar").expect(200).body().at("/0/count").asInt()).isEqualTo(2);
 
-        Response overview = get(admin, "/api/v1/admin/analytics/overview").expect(200);
+        Response overview = get(superAdmin, "/api/v1/admin/analytics/overview").expect(200);
         assertThat(overview.body().at("/pending/requests").asInt()).isPositive();
-        assertThat(get(admin, "/api/v1/admin/analytics/revenue").expect(200).body().at("/0/revenue").asDouble()).isPositive();
-        assertThat(get(admin, "/api/v1/admin/activities?userId=" + student.id()).expect(200).body().path("items")).hasSize(2);
-        assertThat(get(admin, "/api/v1/admin/students/" + student.id()).expect(200).text("/profile/userId")).isEqualTo(student.id());
+        assertThat(get(superAdmin, "/api/v1/admin/analytics/revenue").expect(200).body().at("/0/revenue").asDouble()).isPositive();
+        assertThat(get(superAdmin, "/api/v1/admin/activities?userId=" + student.id()).expect(200).body().path("items")).hasSize(2);
+        assertThat(get(superAdmin, "/api/v1/admin/students/" + student.id()).expect(200).text("/profile/userId")).isEqualTo(student.id());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.projects;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.common.AdminCrudController;
 import in.anobyt.dataservice.common.PageResponse;
 import in.anobyt.dataservice.exception.ApiException;
@@ -30,11 +31,13 @@ public class AdminProjectController extends AdminCrudController<Project> {
 
     private final ReferenceDataService referenceData;
     private final ProjectService service;
+    private final AdminScope scope;
 
-    public AdminProjectController(MongoTemplate mongo, ReferenceDataService referenceData, ProjectService service) {
+    public AdminProjectController(MongoTemplate mongo, ReferenceDataService referenceData, ProjectService service, AdminScope scope) {
         super(mongo, Project.class);
         this.referenceData = referenceData;
         this.service = service;
+        this.scope = scope;
     }
 
     @GetMapping("/assignments")
@@ -42,11 +45,16 @@ public class AdminProjectController extends AdminCrudController<Project> {
                                                        @RequestParam(defaultValue = "0") int page,
                                                        @RequestParam(defaultValue = "20") int size) {
         Query query = status == null ? new Query() : Query.query(Criteria.where("status").is(status));
+        scope.limit(query, "userId", null);
         return PageResponse.find(mongo, query, ProjectAssignment.class, page, size, Sort.by(Sort.Direction.DESC, "updatedAt"));
     }
 
     @PutMapping("/assignments/{assignmentId}/mentor")
     public ProjectAssignment assignMentor(@PathVariable String assignmentId, @Valid @RequestBody MentorAssignment request) {
+        ProjectAssignment assignment = mongo.findById(assignmentId, ProjectAssignment.class);
+        if (assignment != null) { // the service answers 404 for unknown ids
+            scope.requireStudent(assignment.getUserId());
+        }
         return service.assignMentor(assignmentId, request.mentorId());
     }
 

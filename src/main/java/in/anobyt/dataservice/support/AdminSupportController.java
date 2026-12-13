@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.support;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.booking.AdminSlotController;
 import in.anobyt.dataservice.booking.BookingService;
 import in.anobyt.dataservice.mentors.MentorService;
@@ -14,8 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/admin/support-sessions")
 public class AdminSupportController extends AdminSlotController<SupportSession> {
 
-    public AdminSupportController(MongoTemplate mongo, BookingService bookings, MentorService mentors, ReferenceDataService referenceData) {
-        super(mongo, SupportSession.class, bookings, mentors, referenceData);
+    public AdminSupportController(MongoTemplate mongo, BookingService bookings, MentorService mentors, ReferenceDataService referenceData,
+                                    AdminScope scope) {
+        super(mongo, SupportSession.class, bookings, mentors, referenceData, scope);
     }
 
     @Override

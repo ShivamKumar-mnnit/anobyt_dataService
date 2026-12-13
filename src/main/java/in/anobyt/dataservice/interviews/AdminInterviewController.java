@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.interviews;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.booking.AdminSlotController;
 import in.anobyt.dataservice.booking.BookingService;
 import in.anobyt.dataservice.mentors.MentorService;
@@ -14,7 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/admin/interviews")
 public class AdminInterviewController extends AdminSlotController<Interview> {
 
-    public AdminInterviewController(MongoTemplate mongo, BookingService bookings, MentorService mentors, ReferenceDataService referenceData) {
-        super(mongo, Interview.class, bookings, mentors, referenceData);
+    public AdminInterviewController(MongoTemplate mongo, BookingService bookings, MentorService mentors, ReferenceDataService referenceData,
+                                    AdminScope scope) {
+        super(mongo, Interview.class, bookings, mentors, referenceData, scope);
     }
 }

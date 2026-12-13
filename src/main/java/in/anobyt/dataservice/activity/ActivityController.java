@@ -1,5 +1,7 @@
 package in.anobyt.dataservice.activity;
 
+import org.springframework.data.mongodb.core.query.Query;
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.common.PageResponse;
 import in.anobyt.dataservice.security.AuthUser;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -16,6 +18,7 @@ import java.util.List;
 public class ActivityController {
 
     private final ActivityService service;
+    private final AdminScope scope;
 
     @GetMapping("/api/v1/activities/me")
     public PageResponse<Activity> mine(AuthUser user, @RequestParam(required = false) ActivityType type,
@@ -39,6 +42,6 @@ public class ActivityController {
                                       @RequestParam(required = false) ActivityType type,
                                       @RequestParam(defaultValue = "0") int page,
                                       @RequestParam(defaultValue = "20") int size) {
-        return service.list(userId, type, page, size);
+        return service.list(scope.limit(new Query(), "userId", userId), type, page, size);
     }
 }

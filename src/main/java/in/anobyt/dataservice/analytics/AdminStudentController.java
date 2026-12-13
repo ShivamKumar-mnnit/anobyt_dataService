@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.analytics;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.activity.Activity;
 import in.anobyt.dataservice.activity.ActivityService;
 import in.anobyt.dataservice.common.PageResponse;
@@ -40,6 +41,7 @@ public class AdminStudentController {
     private final EntitlementService entitlements;
     private final PerformanceService performance;
     private final ActivityService activities;
+    private final AdminScope scope;
 
     public record StudentOverview(StudentProfile profile, CurrentSubscription subscription, List<EntitlementView> entitlements,
                                   PerformanceService.Progress progress, PerformanceService.Performance performance,
@@ -49,7 +51,7 @@ public class AdminStudentController {
     @GetMapping
     public PageResponse<StudentProfile> list(@RequestParam(required = false) String q, @RequestParam(required = false) String categoryCode,
                                              @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        Query query = new Query();
+        Query query = scope.limit(new Query(), "userId", null);
         if (q != null && !q.isBlank()) {
             Pattern pattern = Pattern.compile(Pattern.quote(q.strip()), Pattern.CASE_INSENSITIVE);
             query.addCriteria(new Criteria().orOperator(Criteria.where("name").regex(pattern), Criteria.where("email").regex(pattern)));
@@ -62,6 +64,7 @@ public class AdminStudentController {
 
     @GetMapping("/{userId}")
     public StudentOverview get(@PathVariable String userId) {
+        scope.requireStudent(userId);
         return new StudentOverview(students.require(userId), subscriptions.current(userId), entitlements.list(userId),
                 performance.progress(userId), performance.performance(userId), activities.streak(userId),
                 activities.list(userId, null, 0, 20).items());
@@ -69,6 +72,7 @@ public class AdminStudentController {
 
     @PutMapping("/{userId}")
     public StudentProfile update(@PathVariable String userId, @Valid @RequestBody ProfileUpdateRequest request) {
+        scope.requireStudent(userId);
         return students.updateByAdmin(userId, request);
     }
 }

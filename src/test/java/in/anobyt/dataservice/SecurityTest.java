@@ -69,7 +69,8 @@ class SecurityTest extends ApiTest {
     void adminWritesAreAudited() {
         User auditor = new User("Auditor", "ADMIN");
         post(auditor, "/api/v1/admin/announcements", body("title", "Hi", "message", "Hello")).expect(201);
-        Response log = get(admin, "/api/v1/admin/audit-logs?actorId=" + auditor.id()).expect(200);
+        assertThat(get(admin, "/api/v1/admin/audit-logs?actorId=" + auditor.id()).expect(200).body().toString()).doesNotContain(auditor.id());
+        Response log = get(superAdmin, "/api/v1/admin/audit-logs?actorId=" + auditor.id()).expect(200);
         assertThat(log.text("/items/0/action")).isEqualTo("POST /api/v1/admin/announcements");
     }
 }

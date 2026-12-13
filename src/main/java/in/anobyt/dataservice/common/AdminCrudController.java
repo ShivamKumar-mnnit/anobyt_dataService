@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,6 +48,11 @@ public abstract class AdminCrudController<T extends BaseDocument> {
         return List.of();
     }
 
+    /** Limits which documents the caller can list, read, change and delete; null = all. */
+    protected Criteria scope() {
+        return null;
+    }
+
     protected Sort defaultSort() {
         return Sort.by(Sort.Direction.DESC, "createdAt");
     }
@@ -70,19 +76,24 @@ public abstract class AdminCrudController<T extends BaseDocument> {
                                 @RequestParam(defaultValue = "20") int size,
                                 @RequestParam(required = false) String q,
                                 @Parameter(hidden = true) @RequestParam Map<String, String> params) {
-        Query query = new Query();
+        List<Criteria> all = new ArrayList<>();
+        Criteria scope = scope();
+        if (scope != null) {
+            all.add(scope);
+        }
         for (String field : filters()) {
             String value = params.get(field);
             if (value != null && !value.isBlank()) {
                 Object typed = "true".equals(value) || "false".equals(value) ? Boolean.valueOf(value) : value;
-                query.addCriteria(Criteria.where(field).is(typed));
+                all.add(Criteria.where(field).is(typed));
             }
         }
         if (q != null && !q.isBlank() && !searchFields().isEmpty()) {
             Pattern pattern = Pattern.compile(Pattern.quote(q.strip()), Pattern.CASE_INSENSITIVE);
-            query.addCriteria(new Criteria().orOperator(
+            all.add(new Criteria().orOperator(
                     searchFields().stream().map(f -> Criteria.where(f).regex(pattern)).toList()));
         }
+        Query query = all.isEmpty() ? new Query() : Query.query(new Criteria().andOperator(all));
         return PageResponse.find(mongo, query, type, page, size, defaultSort());
     }
 
@@ -122,7 +133,9 @@ public abstract class AdminCrudController<T extends BaseDocument> {
     }
 
     protected T require(String id) {
-        T found = mongo.findById(id, type);
+        Criteria scope = scope();
+        T found = scope == null ? mongo.findById(id, type)
+                : mongo.findOne(Query.query(new Criteria().andOperator(Criteria.where("id").is(id), scope)), type);
         if (found == null) {
             throw ApiException.notFound("NOT_FOUND", type.getSimpleName() + " not found");
         }

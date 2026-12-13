@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.requests;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.common.PageResponse;
 import in.anobyt.dataservice.security.AuthUser;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class RequestController {
 
     private final RequestService service;
+    private final AdminScope scope;
 
     @PostMapping("/requests")
     @ResponseStatus(HttpStatus.CREATED)
@@ -34,7 +36,7 @@ public class RequestController {
     @GetMapping("/requests/my-requests")
     public PageResponse<UserRequest> mine(AuthUser user, @RequestParam(required = false) UserRequest.Status status,
                                           @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return service.list(user.id(), status, null, page, size);
+        return service.list(user.id(), null, status, null, page, size);
     }
 
     @GetMapping("/requests/{id}")
@@ -52,7 +54,7 @@ public class RequestController {
     public PageResponse<UserRequest> all(@RequestParam(required = false) UserRequest.Status status,
                                          @RequestParam(required = false) UserRequest.Type type,
                                          @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return service.list(null, status, type, page, size);
+        return service.list(null, scope, status, type, page, size);
     }
 
     @Tag(name = "Admin - Requests and batches")

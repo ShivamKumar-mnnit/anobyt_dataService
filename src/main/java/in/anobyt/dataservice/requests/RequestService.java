@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.requests;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.activity.ActivityService;
 import in.anobyt.dataservice.activity.ActivityType;
 import in.anobyt.dataservice.audit.AuditService;
@@ -106,9 +107,12 @@ public class RequestService {
         }
     }
 
-    public PageResponse<UserRequest> list(String userId, Status status, UserRequest.Type type, int page, int size) {
+    /** {@code scope}: the administrator who asks; null for a user's own requests. */
+    public PageResponse<UserRequest> list(String userId, AdminScope scope, Status status, UserRequest.Type type, int page, int size) {
         Query query = new Query();
-        if (userId != null) {
+        if (scope != null) {
+            scope.limit(query, "userId", userId);
+        } else {
             query.addCriteria(Criteria.where("userId").is(userId));
         }
         if (status != null) {
@@ -201,6 +205,7 @@ public class RequestService {
         batch.setEndDate(d.endDate());
         batch.setSchedule(d.schedule());
         batch.setCapacity(d.capacity());
+        batch.setAdminEmail(request.getUserEmail()); // manages it once the account is an administrator
         return batch;
     }
 

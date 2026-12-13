@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.analytics;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.booking.BookableSlot;
 import in.anobyt.dataservice.career.CareerReview;
 import in.anobyt.dataservice.config.AppProperties;
@@ -39,6 +40,7 @@ public class AdminAnalyticsController {
 
     private final MongoTemplate mongo;
     private final AppProperties props;
+    private final AdminScope scope;
 
     public record Count(String key, long count) {
     }
@@ -55,23 +57,24 @@ public class AdminAnalyticsController {
     public record Pending(long requests, long problems, long doubts, long projectReviews, long careerReviews) {
     }
 
+    /** Numbers of an ADMIN cover the students in their batches. */
     @GetMapping("/overview")
     public Overview overview() {
         Instant now = Instant.now();
         Instant monthAgo = now.minus(Duration.ofDays(30));
-        Criteria active = Criteria.where("status").is(Subscription.Status.ACTIVE).and("startsAt").lte(now).and("endsAt").gt(now);
-        Criteria booked = Criteria.where("status").is(BookableSlot.Status.BOOKED).and("startsAt").gt(now);
-        return new Overview(mongo.count(new Query(), StudentProfile.class),
-                mongo.count(Query.query(Criteria.where("createdAt").gte(monthAgo)), StudentProfile.class),
-                countBy(new Criteria(), "categoryCode", StudentProfile.class),
+        Criteria active = of("userId").and("status").is(Subscription.Status.ACTIVE).and("startsAt").lte(now).and("endsAt").gt(now);
+        Criteria booked = of("studentId").and("status").is(BookableSlot.Status.BOOKED).and("startsAt").gt(now);
+        return new Overview(mongo.count(Query.query(of("userId")), StudentProfile.class),
+                mongo.count(Query.query(of("userId").and("createdAt").gte(monthAgo)), StudentProfile.class),
+                countBy(of("userId"), "categoryCode", StudentProfile.class),
                 mongo.count(Query.query(active), Subscription.class),
                 countBy(active, "planCode", Subscription.class),
-                mongo.count(Query.query(Criteria.where("createdAt").gte(monthAgo)), TestResult.class),
+                mongo.count(Query.query(of("userId").and("createdAt").gte(monthAgo)), TestResult.class),
                 mongo.count(Query.query(booked), Interview.class),
                 mongo.count(Query.query(booked), SupportSession.class),
                 new Pending(countStatus(UserRequest.Status.PENDING, UserRequest.class),
-                        countStatus(Problem.Status.PENDING_REVIEW, Problem.class),
-                        mongo.count(Query.query(Criteria.where("status").in(Doubt.Status.OPEN, Doubt.Status.ASSIGNED)), Doubt.class),
+                        mongo.count(Query.query(of("authorId").and("status").is(Problem.Status.PENDING_REVIEW)), Problem.class),
+                        mongo.count(Query.query(of("userId").and("status").in(Doubt.Status.OPEN, Doubt.Status.ASSIGNED)), Doubt.class),
                         countStatus(ProjectAssignment.Status.SUBMITTED, ProjectAssignment.class),
                         countStatus(CareerReview.Status.REQUESTED, CareerReview.class)));
     }
@@ -82,7 +85,7 @@ public class AdminAnalyticsController {
         Instant from = Instant.now().atZone(props.zone()).minusMonths(Math.min(Math.max(months, 1), 60) - 1L)
                 .withDayOfMonth(1).toLocalDate().atStartOfDay(props.zone()).toInstant();
         return mongo.aggregate(Aggregation.newAggregation(
-                Aggregation.match(Criteria.where("status").is(PaymentOrder.Status.PAID).and("paidAt").gte(from)),
+                Aggregation.match(of("userId").and("status").is(PaymentOrder.Status.PAID).and("paidAt").gte(from)),
                 Aggregation.project("amount").and(DateOperators.dateOf("paidAt")
                         .withTimezone(DateOperators.Timezone.valueOf(props.zone().getId())).toString("%Y-%m")).as("month"),
                 Aggregation.group("month").sum("amount").as("revenue").count().as("orders"),
@@ -91,7 +94,12 @@ public class AdminAnalyticsController {
     }
 
     private long countStatus(Enum<?> status, Class<?> type) {
-        return mongo.count(Query.query(Criteria.where("status").is(status)), type);
+        return mongo.count(Query.query(of("userId").and("status").is(status)), type);
+    }
+
+    /** Every document has the field; super administrators count all of them. */
+    private Criteria of(String field) {
+        return scope.isSuperAdmin() ? Criteria.where(field).exists(true) : Criteria.where(field).in(scope.studentIds());
     }
 
     private List<Count> countBy(Criteria criteria, String field, Class<?> type) {

@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.payment;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.common.PageResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -29,6 +30,7 @@ public class AdminPaymentController {
 
     private final PaymentService service;
     private final MongoTemplate mongo;
+    private final AdminScope scope;
 
     public record RefundRequest(@NotBlank @Size(max = 500) String reason) {
     }
@@ -42,19 +44,26 @@ public class AdminPaymentController {
         if (status != null) {
             query.addCriteria(Criteria.where("status").is(status));
         }
-        if (userId != null) {
-            query.addCriteria(Criteria.where("userId").is(userId));
-        }
+        scope.limit(query, "userId", userId);
         return PageResponse.find(mongo, query, PaymentOrder.class, page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 
     @GetMapping("/{orderId}/transactions")
     public List<PaymentTransaction> transactions(@PathVariable String orderId) {
+        requireVisible(orderId);
         return mongo.find(Query.query(Criteria.where("orderId").is(orderId)).with(Sort.by("createdAt")), PaymentTransaction.class);
     }
 
     @PostMapping("/{orderId}/refund")
     public PaymentOrder refund(@PathVariable String orderId, @Valid @RequestBody RefundRequest request) {
+        requireVisible(orderId);
         return service.refund(orderId, request.reason());
+    }
+
+    private void requireVisible(String orderId) {
+        PaymentOrder order = mongo.findById(orderId, PaymentOrder.class);
+        if (order != null) { // the service answers 404 for unknown ids
+            scope.requireStudent(order.getUserId());
+        }
     }
 }

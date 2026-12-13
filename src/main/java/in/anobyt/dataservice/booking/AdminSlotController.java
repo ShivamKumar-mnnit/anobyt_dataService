@@ -1,5 +1,7 @@
 package in.anobyt.dataservice.booking;
 
+import org.springframework.data.mongodb.core.query.Criteria;
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.common.AdminCrudController;
 import in.anobyt.dataservice.exception.ApiException;
 import in.anobyt.dataservice.mentors.MentorService;
@@ -19,19 +21,29 @@ public abstract class AdminSlotController<T extends BookableSlot> extends AdminC
     private final BookingService bookings;
     private final MentorService mentors;
     private final ReferenceDataService referenceData;
+    private final AdminScope scope;
 
     protected AdminSlotController(MongoTemplate mongo, Class<T> type, BookingService bookings, MentorService mentors,
-                                  ReferenceDataService referenceData) {
+                                  ReferenceDataService referenceData, AdminScope scope) {
         super(mongo, type);
         this.slotType = type;
         this.bookings = bookings;
         this.mentors = mentors;
         this.referenceData = referenceData;
+        this.scope = scope;
     }
 
     @PostMapping("/{id}/cancel")
     public T cancel(@PathVariable String id) {
+        require(id);
         return bookings.cancelByStaff(slotType, id);
+    }
+
+    /** Free slots, and those booked by students the administrator may see. */
+    @Override
+    protected Criteria scope() {
+        return scope.isSuperAdmin() ? null : new Criteria().orOperator(Criteria.where("studentId").is(null),
+                Criteria.where("studentId").in(scope.studentIds()));
     }
 
     @Override

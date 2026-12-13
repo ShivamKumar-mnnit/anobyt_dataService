@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.files;
 
+import java.util.function.Predicate;
 import com.mongodb.client.gridfs.model.GridFSFile;
 import in.anobyt.dataservice.exception.ApiException;
 import lombok.RequiredArgsConstructor;
@@ -53,10 +54,10 @@ public class FileService {
         return new StoredFile(id, name, type, content.length);
     }
 
-    /** {@code staff} = mentors and administrators, who need to see what students attached. */
-    public GridFsResource load(String id, String userId, boolean staff) {
+    /** {@code staffAccess}: may the caller see files of this owner? Mentors and administrators need what students attached. */
+    public GridFsResource load(String id, String userId, Predicate<String> staffAccess) {
         GridFSFile file = gridFs.findOne(Query.query(Criteria.where("_id").is(id)));
-        if (file == null || !(staff || isOwner(file, userId))) {
+        if (file == null || !(isOwner(file, userId) || file.getMetadata() != null && staffAccess.test(file.getMetadata().getString("ownerId")))) {
             throw ApiException.notFound("FILE_NOT_FOUND", "File not found");
         }
         return gridFs.getResource(file);

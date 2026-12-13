@@ -1,5 +1,6 @@
 package in.anobyt.dataservice.subscription;
 
+import in.anobyt.dataservice.batches.AdminScope;
 import in.anobyt.dataservice.common.PageResponse;
 import in.anobyt.dataservice.subscription.SubscriptionDtos.GrantRequest;
 import in.anobyt.dataservice.subscription.SubscriptionDtos.ReasonRequest;
@@ -30,6 +31,7 @@ public class AdminSubscriptionController {
 
     private final SubscriptionService service;
     private final MongoTemplate mongo;
+    private final AdminScope scope;
 
     @GetMapping
     public PageResponse<Subscription> list(@RequestParam(required = false) Subscription.Status status,
@@ -44,9 +46,7 @@ public class AdminSubscriptionController {
         if (planCode != null) {
             query.addCriteria(Criteria.where("planCode").is(planCode));
         }
-        if (userId != null) {
-            query.addCriteria(Criteria.where("userId").is(userId));
-        }
+        scope.limit(query, "userId", userId);
         return PageResponse.find(mongo, query, Subscription.class, page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 
@@ -54,22 +54,33 @@ public class AdminSubscriptionController {
     @PostMapping("/grant")
     @ResponseStatus(HttpStatus.CREATED)
     public SubscriptionView grant(@Valid @RequestBody GrantRequest request) {
+        scope.requireStudent(request.userId());
         return service.grant(request);
     }
 
     @PostMapping("/{id}/suspend")
     public SubscriptionView suspend(@PathVariable String id, @Valid @RequestBody ReasonRequest request) {
+        requireVisible(id);
         return service.suspend(id, request.reason());
     }
 
     @PostMapping("/{id}/resume")
     public SubscriptionView resume(@PathVariable String id, @Valid @RequestBody ReasonRequest request) {
+        requireVisible(id);
         return service.resume(id, request.reason());
     }
 
     @Operation(summary = "End a subscription immediately, without refund")
     @PostMapping("/{id}/cancel")
     public SubscriptionView cancel(@PathVariable String id, @Valid @RequestBody ReasonRequest request) {
+        requireVisible(id);
         return service.terminate(id, request.reason());
+    }
+
+    private void requireVisible(String id) {
+        Subscription subscription = mongo.findById(id, Subscription.class);
+        if (subscription != null) { // the service answers 404 for unknown ids
+            scope.requireStudent(subscription.getUserId());
+        }
     }
 }

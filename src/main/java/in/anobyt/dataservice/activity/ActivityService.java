@@ -52,12 +52,12 @@ public class ActivityService {
         }
     }
 
-    /** {@code userId} null = all users (admin monitoring). */
     public PageResponse<Activity> list(String userId, ActivityType type, int page, int size) {
-        Query query = new Query();
-        if (userId != null) {
-            query.addCriteria(Criteria.where("userId").is(userId));
-        }
+        return list(Query.query(Criteria.where("userId").is(userId)), type, page, size);
+    }
+
+    /** {@code query} selects the users. */
+    public PageResponse<Activity> list(Query query, ActivityType type, int page, int size) {
         if (type != null) {
             query.addCriteria(Criteria.where("type").is(type));
         }

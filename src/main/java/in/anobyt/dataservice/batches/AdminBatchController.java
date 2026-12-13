@@ -40,6 +40,7 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     private final ReferenceDataService referenceData;
     private final MentorService mentors;
     private final BatchService batches;
+    private final AdminScope scope;
 
     public record MemberRequest(@NotBlank String userId) {
     }
@@ -51,15 +52,18 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     public record JoinLink(String joinCode, String path) {
     }
 
-    public AdminBatchController(MongoTemplate mongo, ReferenceDataService referenceData, MentorService mentors, BatchService batches) {
+    public AdminBatchController(MongoTemplate mongo, ReferenceDataService referenceData, MentorService mentors, BatchService batches,
+                                AdminScope scope) {
         super(mongo, Batch.class);
         this.referenceData = referenceData;
         this.mentors = mentors;
         this.batches = batches;
+        this.scope = scope;
     }
 
     @GetMapping("/{id}/members")
     public List<BatchMember> members(@PathVariable String id) {
+        require(id);
         return mongo.find(Query.query(Criteria.where("batchId").is(id)).with(Sort.by("name")), BatchMember.class);
     }
 
@@ -67,6 +71,7 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     @PostMapping("/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
     public List<BatchMember> addMember(@PathVariable String id, @Valid @RequestBody MemberRequest request) {
+        require(id);
         batches.addStudent(request.userId(), id);
         return members(id);
     }
@@ -74,30 +79,35 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     @Operation(summary = "Add students by email. Only people who already use the platform are added; the others are listed in the answer")
     @PostMapping("/{id}/members/emails")
     public BatchService.AddResult addByEmail(@PathVariable String id, @Valid @RequestBody EmailsRequest request) {
+        require(id);
         return batches.addEmails(id, request.emails(), false);
     }
 
     @Operation(summary = "Add all emails of an .xlsx or .csv file. People who are not on the platform yet become members when they sign up")
     @PostMapping(path = "/{id}/members/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public BatchService.AddResult importFile(@PathVariable String id, @RequestPart("file") MultipartFile file) throws IOException {
+        require(id);
         return batches.addEmails(id, EmailList.read(file.getBytes()), true);
     }
 
     @Operation(summary = "Imported emails whose owners have not signed in yet")
     @GetMapping("/{id}/invites")
     public List<BatchInvite> invites(@PathVariable String id) {
+        require(id);
         return batches.invites(id);
     }
 
     @DeleteMapping("/{id}/invites/{inviteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeInvite(@PathVariable String id, @PathVariable String inviteId) {
+        require(id);
         batches.removeInvite(id, inviteId);
     }
 
     @Operation(summary = "Create the join link. Repeating it replaces the link; the old one stops working")
     @PostMapping("/{id}/join-link")
     public JoinLink createJoinLink(@PathVariable String id) {
+        require(id);
         String code = batches.newJoinCode(id).getJoinCode();
         return new JoinLink(code, "/join-batch/" + code);
     }
@@ -105,18 +115,26 @@ public class AdminBatchController extends AdminCrudController<Batch> {
     @DeleteMapping("/{id}/join-link")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeJoinLink(@PathVariable String id) {
+        require(id);
         batches.removeJoinCode(id);
     }
 
     @DeleteMapping("/{id}/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeMember(@PathVariable String id, @PathVariable String userId) {
+        require(id);
         batches.leave(userId, id);
     }
 
     @Override
     protected Set<String> filters() {
-        return Set.of("status", "categoryCode", "mentorId");
+        return Set.of("status", "categoryCode", "mentorId", "adminEmail");
+    }
+
+    /** An administrator works with their own batches only. */
+    @Override
+    protected Criteria scope() {
+        return scope.isSuperAdmin() ? null : Criteria.where("adminEmail").is(scope.email());
     }
 
     @Override
@@ -126,6 +144,9 @@ public class AdminBatchController extends AdminCrudController<Batch> {
 
     @Override
     protected void validate(Batch incoming, Batch existing) {
+        if (!scope.isSuperAdmin()) {
+            incoming.setAdminEmail(scope.email());
+        }
         referenceData.requireCategory(incoming.getCategoryCode());
         if (incoming.getTrackCode() != null) {
             referenceData.requireTrack(incoming.getTrackCode(), incoming.getCategoryCode());

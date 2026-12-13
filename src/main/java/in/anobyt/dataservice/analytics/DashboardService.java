@@ -59,7 +59,7 @@ public class DashboardService {
                 performance.progress(id), activities.streak(id), activities.list(id, null, 0, 10).items(),
                 bookings.upcoming(id, Interview.class), bookings.upcoming(id, SupportSession.class),
                 workshops.mine(id).stream().filter(w -> w.endsAt().isAfter(Instant.now())).limit(5).toList(),
-                batches.mine(id), requests.list(id, null, null, 0, 5).items(),
+                batches.mine(id), requests.list(id, null, null, null, 0, 5).items(),
                 mongo.count(Query.query(Criteria.where("userId").is(id).and("status").ne(Doubt.Status.RESOLVED)), Doubt.class),
                 notifications.unreadCount(id));
     }

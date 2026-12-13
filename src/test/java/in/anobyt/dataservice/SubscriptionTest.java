@@ -234,23 +234,23 @@ class SubscriptionTest extends ApiTest {
         User user = subscriber("STARTER", "COLLEGE");
         String orderId = get(user, "/api/v1/payments/history").text("/items/0/id");
         String path = "/api/v1/admin/payments/orders/" + orderId + "/refund";
-        assertThat(inParallel(4, () -> post(admin, path, body("reason", "Requested")))).containsExactly(200, 409, 409, 409);
+        assertThat(inParallel(4, () -> post(superAdmin, path, body("reason", "Requested")))).containsExactly(200, 409, 409, 409);
         assertThat(allowed(user, "MOCK_TESTS")).isFalse();
         assertThat(get(user, "/api/v1/subscriptions/history").text("/items/0/status")).isEqualTo("REFUNDED");
-        assertThat(get(admin, "/api/v1/admin/payments/orders/" + orderId + "/transactions").expect(200).body()).hasSize(2);
+        assertThat(get(superAdmin, "/api/v1/admin/payments/orders/" + orderId + "/transactions").expect(200).body()).hasSize(2);
     }
 
     @Test
     void adminCanGrantSuspendAndResume() {
         User user = student();
         put(user, "/api/v1/students/me", body("name", "Asha", "categoryCode", "JEE")).expect(200);
-        String id = post(admin, "/api/v1/admin/subscriptions/grant", body("userId", user.id(), "plan", "ELITE", "reason", "Scholarship")).expect(201).text("/id");
+        String id = post(superAdmin, "/api/v1/admin/subscriptions/grant", body("userId", user.id(), "plan", "ELITE", "reason", "Scholarship")).expect(201).text("/id");
         assertThat(allowed(user, "MOCK_TESTS")).isTrue();
         assertThat(get(user, "/api/v1/entitlements/check/RESUME_REVIEW").text("/reason")).isEqualTo("FEATURE_NOT_INCLUDED");
-        post(admin, "/api/v1/admin/subscriptions/" + id + "/suspend", body("reason", "Abuse")).expect(200);
+        post(superAdmin, "/api/v1/admin/subscriptions/" + id + "/suspend", body("reason", "Abuse")).expect(200);
         assertThat(allowed(user, "MOCK_TESTS")).isFalse();
         checkout(user, "GROWTH", null).error(409, "SUBSCRIPTION_SUSPENDED");
-        post(admin, "/api/v1/admin/subscriptions/" + id + "/resume", body("reason", "Solved")).expect(200);
+        post(superAdmin, "/api/v1/admin/subscriptions/" + id + "/resume", body("reason", "Solved")).expect(200);
         assertThat(allowed(user, "MOCK_TESTS")).isTrue();
     }
 
@@ -259,7 +259,7 @@ class SubscriptionTest extends ApiTest {
         User user = subscriber("STARTER", "COLLEGE");
         setPrice("STARTER", 900);
         assertThat(get(user, "/api/v1/subscriptions/me").body().at("/current/amountPaid").asDouble()).isEqualTo(500);
-        assertThat(get(admin, "/api/v1/admin/audit-logs?size=100").body().toString()).contains("PLAN_PRICE_CHANGED");
+        assertThat(get(superAdmin, "/api/v1/admin/audit-logs?size=100").body().toString()).contains("PLAN_PRICE_CHANGED");
     }
 
     @Test

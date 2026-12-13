@@ -63,6 +63,6 @@ The data service calls it with the super admin's own token. No shared secret bet
 4. The data service calls the endpoint above. Only if that succeeds does the request become `APPROVED`.
 5. The user's next token refresh contains the role `ADMIN`. The frontend should refresh the token when it sees the approval.
 
-A payment alone never makes anyone an administrator. An `ADMIN` can see all students and change prices, refund payments and edit everything on the platform, so the decision stays with the super admin.
+A payment alone never makes anyone an administrator. An `ADMIN` manages the students of their own batches (including refunds of these students) and can change prices and website content, so the decision stays with the super admin.
 
 When an administrator is demoted, tokens that were already issued stay valid for up to 15 minutes.
