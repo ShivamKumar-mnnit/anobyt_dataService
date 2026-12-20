@@ -7,6 +7,7 @@ Java 17, Spring Boot 3.5, MongoDB. Login and roles come from the Anobyt Machine 
 | Document | Content |
 |---|---|
 | [docs/PLATFORM.md](docs/PLATFORM.md) | Everything that was built: modules, rules, flows, data model, frontend guide, error codes |
+| [docs/MCQ_API.md](docs/MCQ_API.md) | MCQs and tests that mix MCQs with coding problems: curl for every step |
 | [docs/AUTH_SERVICE_CHANGES.md](docs/AUTH_SERVICE_CHANGES.md) | Required change in the auth service: super admin and role editing |
 | [postman/](postman/anobyt-data-service.postman_collection.json) | Postman collection with a real example response for almost every request |
 

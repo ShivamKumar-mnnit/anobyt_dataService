@@ -103,7 +103,7 @@ public class PerformanceService {
     }
 
     private List<TestResult> results(String userId) {
-        Query query = Query.query(Criteria.where("userId").is(userId)).with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(200);
+        Query query = Query.query(Criteria.where("userId").is(userId).and("judging").ne(true)).with(Sort.by(Sort.Direction.DESC, "createdAt")).limit(200);
         query.fields().exclude("questions");
         return mongo.find(query, TestResult.class);
     }

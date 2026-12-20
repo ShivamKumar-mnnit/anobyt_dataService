@@ -5,6 +5,7 @@ public enum ActivityType {
     PROBLEM_ADDED(true),
     PROBLEM_ATTEMPTED(true),
     PROBLEM_SOLVED(true),
+    MCQ_SOLVED(true),
     TEST_STARTED(true),
     TEST_SUBMITTED(true),
     RESOURCE_COMPLETED(true),

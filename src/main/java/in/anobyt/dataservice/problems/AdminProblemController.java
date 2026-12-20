@@ -1,8 +1,6 @@
 package in.anobyt.dataservice.problems;
 
 import in.anobyt.dataservice.batches.AdminScope;
-import in.anobyt.dataservice.batches.Batch;
-import in.anobyt.dataservice.batches.BatchService;
 import in.anobyt.dataservice.common.AdminCrudController;
 import in.anobyt.dataservice.exception.ApiException;
 import in.anobyt.dataservice.notifications.NotificationService;
@@ -21,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -36,17 +33,15 @@ import java.util.Set;
 public class AdminProblemController extends AdminCrudController<Problem> {
 
     private final NotificationService notifications;
-    private final BatchService batches;
     private final AdminScope scope;
 
     public record StatusRequest(@NotNull Problem.Status status, @Size(max = 2000) String note,
                                 /* with PUBLISHED: publish for this batch only */ @Size(max = 50) String batchId) {
     }
 
-    public AdminProblemController(MongoTemplate mongo, NotificationService notifications, BatchService batches, AdminScope scope) {
+    public AdminProblemController(MongoTemplate mongo, NotificationService notifications, AdminScope scope) {
         super(mongo, Problem.class);
         this.notifications = notifications;
-        this.batches = batches;
         this.scope = scope;
     }
 
@@ -57,10 +52,10 @@ public class AdminProblemController extends AdminCrudController<Problem> {
         boolean changed = problem.getStatus() != request.status();
         if (request.status() == Problem.Status.PUBLISHED) {
             if (request.batchId() != null && !request.batchId().isBlank()) {
-                requireBatch(request.batchId());
+                scope.requireBatch(request.batchId());
                 problem.setBatchId(request.batchId());
             } else if (problem.getBatchId() == null && !scope.isSuperAdmin()) {
-                problem.setBatchId(batchOfAuthor(problem));
+                problem.setBatchId(scope.onlyBatchOf(problem.getAuthorId()));
             }
         }
         problem.setStatus(request.status());
@@ -74,21 +69,6 @@ public class AdminProblemController extends AdminCrudController<Problem> {
                     request.note() == null ? "Your problem was reviewed." : request.note(), id);
         }
         return problem;
-    }
-
-    private String batchOfAuthor(Problem problem) {
-        List<String> shared = new ArrayList<>(scope.batchIds());
-        shared.retainAll(batches.idsOf(problem.getAuthorId()));
-        if (shared.size() != 1) {
-            throw ApiException.badRequest("BATCH_REQUIRED", "Choose the batch this problem is for");
-        }
-        return shared.get(0);
-    }
-
-    private void requireBatch(String batchId) {
-        if (scope.isSuperAdmin() ? mongo.findById(batchId, Batch.class) == null : !scope.batchIds().contains(batchId)) {
-            throw ApiException.badRequest("UNKNOWN_BATCH", "Batch not found");
-        }
     }
 
     /** Problems of the administrator's batches, and problems waiting for review that were added by students in them. */
@@ -120,7 +100,7 @@ public class AdminProblemController extends AdminCrudController<Problem> {
                     : ApiException.forbidden("SUPER_ADMIN_REQUIRED", "Only a super administrator can change whether a problem is for everybody or for a batch");
         }
         if (!forEverybody) {
-            requireBatch(incoming.getBatchId());
+            scope.requireBatch(incoming.getBatchId());
         }
         if (existing == null) {
             incoming.setStatus(Problem.Status.PUBLISHED);
@@ -140,6 +120,9 @@ public class AdminProblemController extends AdminCrudController<Problem> {
     protected void checkDelete(Problem existing) {
         if (mongo.exists(Query.query(Criteria.where("problemId").is(existing.getId())), ProblemSubmission.class)) {
             throw ApiException.conflict("IN_USE", "Students have attempted this problem. Set status=ARCHIVED instead");
+        }
+        if (mongo.exists(Query.query(Criteria.where("problemId").is(existing.getId())), "test_questions")) {
+            throw ApiException.conflict("IN_USE", "This problem is part of a test. Remove it from the test first, or set status=ARCHIVED");
         }
         mongo.remove(Query.query(Criteria.where("problemId").is(existing.getId())), ProblemMark.class);
     }

@@ -199,7 +199,8 @@ public class ProblemService {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "JUDGE_UNAVAILABLE", "Submissions are not available right now");
         }
         Problem problem = requireVisible(user.id(), problemId);
-        if (mongo.exists(Query.query(Criteria.where("userId").is(user.id()).and("status").in(Status.QUEUED, Status.RUNNING)), ProblemSubmission.class)) {
+        if (mongo.exists(Query.query(Criteria.where("userId").is(user.id()).and("status").in(Status.QUEUED, Status.RUNNING)
+                .and("attemptId").is(null)), ProblemSubmission.class)) {
             throw ApiException.conflict("SUBMISSION_RUNNING", "Please wait until your previous submission has been judged");
         }
         ProblemSubmission submission = new ProblemSubmission();

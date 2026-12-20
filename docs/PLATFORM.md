@@ -59,6 +59,7 @@ User id, e-mail and roles always come from the token, never from the request bod
 | Learning | Programs, courses, resources, progress, study plans | Manage; mentors assign study plans |
 | Mock tests | Attempts with time limit, results, rank, solutions, weak topics | Tests and questions |
 | Coding problems | Solve here or on LeetCode, editorial, bookmark, private note, done tick, add own problems, statistics | Review and publish |
+| MCQs | Answer with immediate result, add own questions | Review and publish |
 | Projects | Enroll, milestones, submit, feedback | Manage; mentors review |
 | Interviews, one-to-one support | Book, cancel, feedback, notes | Slots; mentors give feedback |
 | Workshops | Register, recordings | Manage, attendance |
@@ -127,6 +128,7 @@ If the server stops between payment and activation, a job completes the activati
 ## Learning features: the rules
 
 - **Mock tests:** one running attempt per test; starting again resumes it. The server evaluates and keeps the time. Correct answers are only sent with the result.
+- **MCQs and mixed tests:** MCQs follow the same rules as coding problems (batches, review by administrators) but need no compiler. A test can mix MCQs, numeric questions and coding problems; its result is preliminary (`judging`) until the code has been judged. A test with `batchId` is for members of that batch only. Details and curl commands: [MCQ_API.md](MCQ_API.md).
 - **Coding problems:** submissions are queued and judged one after another in the compiler service; judging stops at the first failed test case. The compiler allows about 20 runs a minute per key, so under load results take longer. A student can have one submission running.
 - **Problems added by students** are visible to others after an administrator published them. One to ten test cases; they stay hidden, `examples` are shown.
 - **Who sees a problem:** always signed-in users only. Problems without `batchId` (added by a super admin, or by students and published) are for everybody; problems with `batchId` only for members of that batch, others get 404. An `ADMIN` can add problems for a batch only.
@@ -162,7 +164,8 @@ Use the Postman collection as the reference: it has an example response for almo
 | Your subscription | `GET /subscriptions/me`, `/subscriptions/history`, `/payments/history`, `/entitlements/me` |
 | Your requests | `GET /requests/my-requests`, `POST /requests`, `POST /requests/{id}/withdraw` |
 | Problems | `GET /problems`, `POST /problems/{id}/submit`, then poll `GET /problems/submissions/{id}` until `DONE` |
-| Tests | `POST /tests/{id}/attempts`, autosave with `PUT .../answers`, `POST .../submit`, `GET /tests/results/{id}` |
+| MCQs | `GET /mcqs`, `POST /mcqs/{id}/answer` |
+| Tests | `POST /tests/{id}/attempts`, autosave with `PUT .../answers`, `POST .../submit`, `GET /tests/results/{id}` until `judging` is false |
 | Mentor area | `GET /mentor/me` (403 = not a mentor), then `/mentor/**` |
 | Admin area | Role `ADMIN` or `SUPER_ADMIN` in the token, `/admin/**`. Approve buttons only for `SUPER_ADMIN` |
 
@@ -216,6 +219,7 @@ Decide by `error`; show `message`. `VALIDATION_FAILED` also has `fieldErrors`: `
 | Payment | `INVALID_PAYMENT_SIGNATURE`, `PAYMENT_MISMATCH`, `CHECKOUT_EXPIRED`, `PAYMENTS_UNAVAILABLE`, `PAYMENT_PROVIDER_ERROR` |
 | Bookings | `CATEGORY_MISMATCH`, `AFTER_SUBSCRIPTION_END`, `TOO_LATE_TO_CANCEL` |
 | Problems | `SUBMISSION_RUNNING`, `BATCH_REQUIRED`, `UNKNOWN_BATCH`, `SUPER_ADMIN_REQUIRED`, `PROBLEM_PUBLISHED`, `JUDGE_UNAVAILABLE` |
+| MCQs and tests | `INVALID_QUESTION`, `INVALID_ANSWER`, `MCQ_PUBLISHED`, `QUESTION_NOT_USABLE`, `QUESTIONS_OF_OTHER_BATCH`, `TOO_MANY_CODING_QUESTIONS`, `JUDGE_UNAVAILABLE` |
 | Requests | `ALREADY_REQUESTED`, `ALREADY_ADMIN`, `TOO_MANY_PENDING`, `ALREADY_DECIDED`, `BATCH_DETAILS_REQUIRED`, `AUTH_SERVICE_ERROR` |
 | General | `UNAUTHORIZED` (401), `FORBIDDEN` (403), `..._NOT_FOUND` (404), `ALREADY_EXISTS`, `CONCURRENT_MODIFICATION` (409), `VALIDATION_FAILED`, `MALFORMED_REQUEST` (400), 429 = too many requests |
 
@@ -233,7 +237,7 @@ Database `anobyt_data_service`. Indexes are created at startup.
 | Subscriptions | `subscriptions`, `entitlements`, `entitlement_usage` |
 | Payments | `payment_orders`, `payment_transactions`, `payment_webhook_events` |
 | Learning | `programs`, `courses`, `learning_resources`, `learning_progress`, `study_plans`, `batches`, `batch_members`, `batch_invites` |
-| Tests and problems | `mock_tests`, `test_questions`, `test_attempts`, `test_results`, `problems`, `problem_submissions`, `problem_marks` |
+| Tests and problems | `mock_tests`, `test_questions`, `test_attempts`, `test_results`, `problems`, `problem_submissions`, `problem_marks`, `mcqs`, `mcq_answers` |
 | Projects | `projects`, `project_assignments`, `project_submissions`, `project_reviews` |
 | Mentoring | `mentors`, `interviews`, `interview_feedback`, `support_sessions`, `workshops`, `workshop_registrations`, `doubts`, `career_reviews` |
 | Government jobs | `government_jobs`, `government_results`, `government_sources`, `government_sync_logs`, `government_record_history` |
@@ -246,6 +250,7 @@ Unique indexes protect what must exist only once, for example one running attemp
 | Job | Interval |
 |---|---|
 | Judge submitted solutions | 1 second |
+| Complete test results whose code has been judged | 5 seconds |
 | Submit tests whose time is over | 1 minute |
 | Complete paid but not activated orders | 2 minutes |
 | End expired subscriptions | 5 minutes |

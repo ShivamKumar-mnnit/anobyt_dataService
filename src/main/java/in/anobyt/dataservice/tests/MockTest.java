@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
@@ -41,8 +42,15 @@ public class MockTest extends BaseDocument {
     private boolean solutionsVisible = true;
     private Instant availableFrom;
     private Instant availableUntil;
+    /** Only members of this batch see the test. Empty: every signed-in user. */
+    @Indexed
+    private String batchId;
     @NotNull
     private PublishStatus status = PublishStatus.DRAFT;
+
+    public void setBatchId(String batchId) {
+        this.batchId = batchId == null || batchId.isBlank() ? null : batchId;
+    }
 
     public enum Type {
         TOPIC, CHAPTER, SUBJECT, FULL_LENGTH, PREVIOUS_YEAR

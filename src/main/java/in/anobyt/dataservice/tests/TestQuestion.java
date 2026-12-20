@@ -22,8 +22,12 @@ public class TestQuestion extends BaseDocument {
     private int sortOrder;
     @NotNull
     private Type type = Type.SINGLE_CHOICE;
-    @NotBlank
+    /** May be left out with {@code mcqId} or {@code problemId}; it is then taken from there. */
     private String text;
+    /** The question of the question bank this one was copied from. */
+    private String mcqId;
+    /** The coding problem to solve (CODING questions). */
+    private String problemId;
     private String imageUrl;
     @Valid
     private List<Option> options = List.of();
@@ -46,6 +50,6 @@ public class TestQuestion extends BaseDocument {
     }
 
     public enum Type {
-        SINGLE_CHOICE, MULTIPLE_CHOICE, NUMERIC
+        SINGLE_CHOICE, MULTIPLE_CHOICE, NUMERIC, CODING
     }
 }

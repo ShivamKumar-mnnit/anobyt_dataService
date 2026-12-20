@@ -27,6 +27,10 @@ public class TestResult extends BaseDocument {
     private int correct;
     private int wrong;
     private int unattempted;
+    /** True while code is being judged. Score and rank are preliminary until then. */
+    private boolean judging;
+    /** Coding questions that are still being judged. */
+    private int pending;
     /** Correct answers as a percentage of attempted questions. */
     private double accuracy;
     private long timeTakenSeconds;
@@ -40,6 +44,6 @@ public class TestResult extends BaseDocument {
     }
 
     public enum Outcome {
-        CORRECT, WRONG, UNATTEMPTED
+        CORRECT, WRONG, UNATTEMPTED, PENDING
     }
 }

@@ -50,6 +50,11 @@ public class ScheduledJobs {
         tests.submitExpiredAttempts();
     }
 
+    @Scheduled(fixedDelayString = "PT5S", initialDelayString = "PT15S")
+    public void completeJudgedTests() {
+        tests.completeJudgedResults();
+    }
+
     @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT1M")
     public void closeAbandonedCheckouts() {
         subscriptions.closeAbandonedCheckouts();
