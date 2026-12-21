@@ -21,6 +21,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import in.anobyt.dataservice.contact.TeamMail;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -31,6 +32,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 
@@ -50,6 +52,7 @@ public class RequestService {
     private final AuthServiceClient authService;
     private final StudentService students;
     private final AuditService auditService;
+    private final TeamMail teamMail;
 
     /** {@code batch} is required for BATCH_CREATION and ignored otherwise. */
     public record CreateRequest(@NotNull UserRequest.Type type, @NotBlank @Size(max = 150) String title,
@@ -92,6 +95,16 @@ public class RequestService {
         request.setStatus(Status.PENDING);
         request = mongo.insert(request);
         activities.record(user.id(), ActivityType.REQUEST_SUBMITTED, "Requested: " + request.getTitle(), request.getId());
+        Map<String, String> lines = new LinkedHashMap<>();
+        lines.put("Type", request.getType().name());
+        lines.put("Name", request.getUserName());
+        lines.put("E-mail", request.getUserEmail());
+        lines.put("Plan", request.getPlanCode());
+        lines.put("Request id", request.getId());
+        if (request.getBatch() != null) {
+            lines.put("Batch", String.valueOf(request.getBatch()));
+        }
+        teamMail.send("Request: " + request.getTitle(), lines, request.getDescription(), request.getUserEmail(), request.getUserName());
         return request;
     }
 

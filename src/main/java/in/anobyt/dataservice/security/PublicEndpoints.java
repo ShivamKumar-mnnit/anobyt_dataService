@@ -45,6 +45,8 @@ public final class PublicEndpoints {
         }
         // Authenticated by the payment provider's signature instead of a token.
         matchers.add(paths.matcher(HttpMethod.POST, "/api/v1/payments/webhooks/*"));
+        // Website forms; limited per address in ContactController.
+        matchers.add(paths.matcher(HttpMethod.POST, "/api/v1/contact"));
         // Authenticated by the import key.
         matchers.add(paths.matcher(HttpMethod.POST, "/api/v1/government/import"));
         matchers.add(paths.matcher("/error"));

@@ -54,7 +54,8 @@ public record AppProperties(
     public record Razorpay(String baseUrl, String keyId, String keySecret, String webhookSecret) {
     }
 
-    public record Mail(boolean enabled, String from, String fromName) {
+    /** {@code enabled}: notifications to students. {@code teamEnabled}: website forms and requests to {@code teamTo}. */
+    public record Mail(boolean enabled, String from, String fromName, boolean teamEnabled, String teamTo) {
     }
 
     public record Compiler(String baseUrl, String apiKey) {

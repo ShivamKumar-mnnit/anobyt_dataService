@@ -123,6 +123,9 @@ app:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:anobyt@anobyt.in}
     from-name: ${MAIL_FROM_NAME:Anobyt}
+    # Website forms (workshops, sessions, questions) and account requests are e-mailed here; comma-separated.
+    team-enabled: ${TEAM_MAIL_ENABLED:false}
+    team-to: ${TEAM_MAIL_TO:anobyt@anobyt.in}
   government:
     # Lets POST /api/v1/government/import run without signing in. Empty: only super admins can start an import.
     import-key: ${GOVERNMENT_IMPORT_KEY:}
