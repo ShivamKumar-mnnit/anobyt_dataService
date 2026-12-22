@@ -61,17 +61,22 @@ public class JudgeService {
         String message = null;
         int passed = 0;
         long maxTime = 0;
+        ProblemSubmission.FailedTest failed = null;
         Problem problem = mongo.findById(s.getProblemId(), Problem.class);
         try {
             if (problem == null) {
                 throw new IllegalStateException("Problem was deleted");
             }
-            for (Problem.TestCase test : problem.getTestCases()) {
+            for (Problem.TestCase test : problem.judgingOrder()) {
                 CompilerClient.RunResult run = runPatiently(s.getLanguage(), s.getCode(), test.input());
                 maxTime = Math.max(maxTime, run.executionTimeMs());
                 verdict = verdict(run, test.expectedOutput());
                 if (verdict != Verdict.ACCEPTED) {
                     message = verdict == Verdict.WRONG_ANSWER ? null : shorten(run.stderr());
+                    // In a test the hidden cases must stay secret: no failed case for answers given there.
+                    if (s.getAttemptId() == null) {
+                        failed = ProblemSubmission.FailedTest.of(passed + 1, test, run.stdout());
+                    }
                     break;
                 }
                 passed++;
@@ -83,7 +88,7 @@ public class JudgeService {
         }
         mongo.updateFirst(Query.query(Criteria.where("id").is(s.getId())), new Update().set("status", Status.DONE)
                 .set("verdict", verdict).set("passedTests", passed).set("maxTimeMs", maxTime).set("message", message)
-                .set("judgedAt", Instant.now()), ProblemSubmission.class);
+                .set("failedTest", failed).set("judgedAt", Instant.now()), ProblemSubmission.class);
         if (verdict == Verdict.ACCEPTED) {
             activities.recordOnce("solved:" + s.getUserId() + ":" + s.getProblemId(), s.getUserId(), ActivityType.PROBLEM_SOLVED,
                     "Solved " + s.getProblemTitle(), s.getProblemId());

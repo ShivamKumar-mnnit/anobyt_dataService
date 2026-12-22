@@ -14,6 +14,7 @@ import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +26,10 @@ import java.util.Map;
 @CompoundIndex(def = "{'authorId': 1, 'createdAt': -1}")
 public class Problem extends BaseDocument {
 
+    /** 1, 2, 3 ... given when the problem is first published, and never reused. See {@link ProblemNumbers}. */
+    @Indexed(unique = true, sparse = true)
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Integer number;
     @NotBlank
     @Size(max = 150)
     private String title;
@@ -45,7 +50,10 @@ public class Problem extends BaseDocument {
     @Valid
     @Size(max = 5)
     private List<Example> examples = List.of();
-    /** Hidden; used for judging. Ten at most, because the compiler service runs on a small shared machine. */
+    /**
+     * Used for judging, visible ones first. Those with {@code visible: true} are shown to students, who can run them
+     * before submitting; the others stay hidden. Ten at most, because the compiler service runs on a small shared machine.
+     */
     @Valid
     @NotEmpty
     @Size(max = 10)
@@ -91,7 +99,21 @@ public class Problem extends BaseDocument {
     public record Example(@Size(max = 4000) String input, @NotNull @Size(max = 4000) String output, @Size(max = 2000) String explanation) {
     }
 
-    public record TestCase(@Size(max = 20000) String input, @NotNull @Size(max = 20000) String expectedOutput) {
+    /** {@code visible}: shown to students. Missing means hidden, so test cases added before this field stay hidden. */
+    public record TestCase(@Size(max = 20000) String input, @NotNull @Size(max = 20000) String expectedOutput, Boolean visible) {
+
+        public boolean shown() {
+            return Boolean.TRUE.equals(visible);
+        }
+    }
+
+    /** Visible test cases first, so that a student meets a failure they can see before a hidden one. */
+    public List<TestCase> judgingOrder() {
+        return testCases.stream().sorted(Comparator.comparing(t -> !t.shown())).toList();
+    }
+
+    public List<TestCase> visibleTestCases() {
+        return testCases.stream().filter(TestCase::shown).toList();
     }
 
     public enum Difficulty {

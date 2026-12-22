@@ -307,6 +307,52 @@ class ServicesTest extends ApiTest {
         post(solver, "/api/v1/problems/" + id + "/submit", body("language", "cobol", "code", "x")).error(400, "VALIDATION_FAILED");
     }
 
+    @Test
+    void problemsAreNumberedAndShowTheFailedTest() {
+        String admin = "/api/v1/admin/problems";
+        // The fake compiler prints its input: the visible cases pass, the hidden one (listed first) does not.
+        Map<String, Object> problem = body("title", "Echo", "statement", "Print the input", "difficulty", "EASY",
+                "testCases", List.of(body("input", "secret", "expectedOutput", "other"),
+                        body("input", "a", "expectedOutput", "a", "visible", true),
+                        body("input", "b", "expectedOutput", "b", "visible", true)));
+        Response first = post(superAdmin, admin, problem).expect(201);
+        int number = first.body().path("number").asInt();
+        assertThat(number).isPositive();
+        assertThat(first.text("/authorName")).isEqualTo("Anobyt");
+        String id = first.text("/id");
+        assertThat(post(superAdmin, admin, problem).expect(201).body().path("number").asInt()).isEqualTo(number + 1);
+        // Pending student problems get their number when published, after the ones published before.
+        String pending = post(student(), "/api/v1/problems", problem).expect(201).text("/id");
+        assertThat(get(superAdmin, admin + "/" + pending).body().path("number").isIntegralNumber()).isFalse();
+        assertThat(put(superAdmin, admin + "/" + pending + "/status", body("status", "PUBLISHED")).expect(200).body().path("number").asInt())
+                .isEqualTo(number + 2);
+        // Numbers survive edits; a number in the request is ignored.
+        Map<String, Object> edited = new java.util.HashMap<>(problem);
+        edited.put("number", 999);
+        assertThat(put(superAdmin, admin + "/" + id, edited).expect(200).body().path("number").asInt()).isEqualTo(number);
+
+        User solver = student();
+        JsonNode view = get(solver, "/api/v1/problems/" + id).expect(200).body();
+        assertThat(view.path("number").asInt()).isEqualTo(number);
+        assertThat(view.path("totalTests").asInt()).isEqualTo(3);
+        assertThat(texts(view.path("sampleTests"), "input")).containsExactly("a", "b");
+        assertThat(view.toString()).doesNotContain("secret");
+        assertThat(texts(get(solver, "/api/v1/problems?q=%23" + number).body().path("items"), "id")).containsExactly(id);
+
+        String sub = post(solver, "/api/v1/problems/" + id + "/submit", body("language", "python", "code", "print(input())")).expect(202).text("/id");
+        judge.judgeQueued();
+        JsonNode result = get(solver, "/api/v1/problems/submissions/" + sub).expect(200).body();
+        assertThat(result.path("verdict").asText()).isEqualTo("WRONG_ANSWER");
+        assertThat(result.path("passedTests").asInt()).isEqualTo(2);
+        JsonNode failed = result.path("failedTest");
+        assertThat(failed.path("number").asInt()).isEqualTo(3);
+        assertThat(failed.path("hidden").asBoolean()).isTrue();
+        assertThat(failed.path("input").asText()).isEqualTo("secret");
+        assertThat(failed.path("expectedOutput").asText()).isEqualTo("other");
+        assertThat(failed.path("actualOutput").asText()).isEqualTo("secret\n");
+        assertThat(get(solver, "/api/v1/problems/submissions?problemId=" + id).body().toString()).doesNotContain("secret");
+    }
+
     private String solve(User user, String problemId, String code) {
         String id = post(user, "/api/v1/problems/" + problemId + "/submit", body("language", "python", "code", code)).expect(202).text("/id");
         post(user, "/api/v1/problems/" + problemId + "/submit", body("language", "python", "code", code)).error(409, "SUBMISSION_RUNNING");

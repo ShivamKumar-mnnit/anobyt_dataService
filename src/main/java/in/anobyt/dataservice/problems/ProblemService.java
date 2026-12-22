@@ -41,7 +41,7 @@ public class ProblemService {
     private final CompilerClient compiler;
     private final ActivityService activities;
 
-    public record ProblemSummary(String id, String title, Problem.Difficulty difficulty, List<String> topics, String leetcodeUrl,
+    public record ProblemSummary(String id, Integer number, String title, Problem.Difficulty difficulty, List<String> topics, String leetcodeUrl,
                                  boolean hasEditorial, String batchId, boolean solved, boolean done, boolean bookmarked, String note) {
     }
 
@@ -52,9 +52,14 @@ public class ProblemService {
     public record NoteRequest(@NotBlank @Size(max = 5000) String note) {
     }
 
-    /** Hidden test cases are never part of it. */
-    public record ProblemView(String id, String title, String statement, Problem.Difficulty difficulty, List<String> topics,
+    /** A test case shown to students. */
+    public record SampleTest(String input, String expectedOutput) {
+    }
+
+    /** Hidden test cases are never part of it; {@code totalTests} counts them. */
+    public record ProblemView(String id, Integer number, String title, String statement, Problem.Difficulty difficulty, List<String> topics,
                               String inputFormat, String outputFormat, String constraints, List<Problem.Example> examples,
+                              List<SampleTest> sampleTests, int totalTests,
                               Map<String, String> starterCode, String leetcodeUrl, String editorial, String batchId,
                               String authorName, Problem.Status status, boolean solved, boolean done, boolean bookmarked, String note) {
     }
@@ -86,7 +91,13 @@ public class ProblemService {
             criteria.and("topics").is(topic);
         }
         if (q != null && !q.isBlank()) {
-            criteria.and("title").regex(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(q.strip()), java.util.regex.Pattern.CASE_INSENSITIVE));
+            String text = q.strip();
+            Criteria title = Criteria.where("title").regex(java.util.regex.Pattern.compile(java.util.regex.Pattern.quote(text), java.util.regex.Pattern.CASE_INSENSITIVE));
+            // "42" or "#42" also finds problem number 42.
+            String digits = text.startsWith("#") ? text.substring(1) : text;
+            criteria.andOperator(digits.matches("\\d{1,9}")
+                    ? new Criteria().orOperator(title, Criteria.where("number").is(Integer.parseInt(digits)))
+                    : title);
         }
         if (bookmarked != null) {
             List<String> ids = marks.values().stream().filter(ProblemMark::isBookmarked).map(ProblemMark::getProblemId).toList();
@@ -97,10 +108,10 @@ public class ProblemService {
             }
         }
         Set<String> solved = new HashSet<>(solvedIds(userId));
-        return PageResponse.find(mongo, Query.query(criteria), Problem.class, page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
+        return PageResponse.find(mongo, Query.query(criteria), Problem.class, page, size, Sort.by("number", "createdAt"))
                 .map(p -> {
                     MarkView mark = view(p.getId(), solved.contains(p.getId()), marks.get(p.getId()));
-                    return new ProblemSummary(p.getId(), p.getTitle(), p.getDifficulty(), p.getTopics(), p.getLeetcodeUrl(),
+                    return new ProblemSummary(p.getId(), p.getNumber(), p.getTitle(), p.getDifficulty(), p.getTopics(), p.getLeetcodeUrl(),
                             p.getEditorial() != null, p.getBatchId(), mark.solved(), mark.done(), mark.bookmarked(), mark.note());
                 });
     }
@@ -108,8 +119,9 @@ public class ProblemService {
     public ProblemView get(String userId, String id) {
         Problem p = requireVisible(userId, id);
         MarkView mark = mark(userId, id);
-        return new ProblemView(p.getId(), p.getTitle(), p.getStatement(), p.getDifficulty(), p.getTopics(), p.getInputFormat(),
-                p.getOutputFormat(), p.getConstraints(), p.getExamples(), p.getStarterCode(), p.getLeetcodeUrl(), p.getEditorial(),
+        List<SampleTest> samples = p.visibleTestCases().stream().map(t -> new SampleTest(t.input(), t.expectedOutput())).toList();
+        return new ProblemView(p.getId(), p.getNumber(), p.getTitle(), p.getStatement(), p.getDifficulty(), p.getTopics(), p.getInputFormat(),
+                p.getOutputFormat(), p.getConstraints(), p.getExamples(), samples, p.getTestCases().size(), p.getStarterCode(), p.getLeetcodeUrl(), p.getEditorial(),
                 p.getBatchId(), p.getAuthorName(), p.getStatus(), mark.solved(), mark.done(), mark.bookmarked(), mark.note());
     }
 
@@ -230,7 +242,7 @@ public class ProblemService {
             criteria.and("problemId").is(problemId);
         }
         Query query = Query.query(criteria);
-        query.fields().exclude("code");
+        query.fields().exclude("code").exclude("failedTest");
         return PageResponse.find(mongo, query, ProblemSubmission.class, page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 

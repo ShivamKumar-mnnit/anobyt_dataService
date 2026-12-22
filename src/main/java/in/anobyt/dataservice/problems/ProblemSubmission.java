@@ -32,6 +32,8 @@ public class ProblemSubmission extends BaseDocument {
     private Long maxTimeMs;
     /** Compiler or runtime error output of the first failing test, shortened. */
     private String message;
+    /** The first test case that did not pass, so the student can run it themselves. Not kept for code written in a test. */
+    private FailedTest failedTest;
     private Instant judgingStartedAt;
     private Instant judgedAt;
     /** Only for code written in a test: the test attempt and the question of the test. */
@@ -43,6 +45,26 @@ public class ProblemSubmission extends BaseDocument {
 
     public enum Status {
         QUEUED, RUNNING, DONE
+    }
+
+    /**
+     * {@code number}: position in judging order, from 1. {@code hidden}: not one of the visible test cases. Texts longer
+     * than {@link #MAX_SHOWN} characters are cut, and {@code truncated} is set.
+     */
+    public record FailedTest(int number, boolean hidden, String input, String expectedOutput, String actualOutput, boolean truncated) {
+
+        public static final int MAX_SHOWN = 5000;
+
+        static FailedTest of(int number, Problem.TestCase test, String actualOutput) {
+            String actual = actualOutput == null ? "" : actualOutput;
+            String input = test.input() == null ? "" : test.input();
+            boolean truncated = input.length() > MAX_SHOWN || test.expectedOutput().length() > MAX_SHOWN || actual.length() > MAX_SHOWN;
+            return new FailedTest(number, !test.shown(), cut(input), cut(test.expectedOutput()), cut(actual), truncated);
+        }
+
+        private static String cut(String text) {
+            return text.length() > MAX_SHOWN ? text.substring(0, MAX_SHOWN) : text;
+        }
     }
 
     public enum Verdict {

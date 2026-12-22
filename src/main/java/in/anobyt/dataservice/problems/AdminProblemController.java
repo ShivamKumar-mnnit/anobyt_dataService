@@ -34,15 +34,18 @@ public class AdminProblemController extends AdminCrudController<Problem> {
 
     private final NotificationService notifications;
     private final AdminScope scope;
+    private final ProblemNumbers numbers;
 
     public record StatusRequest(@NotNull Problem.Status status, @Size(max = 2000) String note,
                                 /* with PUBLISHED: publish for this batch only */ @Size(max = 50) String batchId) {
     }
 
-    public AdminProblemController(MongoTemplate mongo, NotificationService notifications, AdminScope scope) {
+    public AdminProblemController(MongoTemplate mongo, NotificationService notifications, AdminScope scope,
+                                  ProblemNumbers numbers) {
         super(mongo, Problem.class);
         this.notifications = notifications;
         this.scope = scope;
+        this.numbers = numbers;
     }
 
     @Operation(summary = "Approve (PUBLISHED), reject (REJECTED) or archive a problem")
@@ -60,6 +63,7 @@ public class AdminProblemController extends AdminCrudController<Problem> {
         }
         problem.setStatus(request.status());
         problem.setReviewNote(request.note());
+        numbers.assignIfPublished(problem);
         problem = mongo.save(problem);
         if (changed && problem.getAuthorId() != null
                 && (request.status() == Problem.Status.PUBLISHED || request.status() == Problem.Status.REJECTED)) {
@@ -106,11 +110,13 @@ public class AdminProblemController extends AdminCrudController<Problem> {
             incoming.setStatus(Problem.Status.PUBLISHED);
             incoming.setAuthorName("Anobyt");
         }
+        numbers.assignIfPublished(incoming);
     }
 
     @Override
     protected void carryOver(Problem existing, Problem incoming) {
         incoming.setStatus(existing.getStatus());
+        incoming.setNumber(existing.getNumber());
         incoming.setAuthorId(existing.getAuthorId());
         incoming.setAuthorName(existing.getAuthorName());
         incoming.setReviewNote(existing.getReviewNote());
